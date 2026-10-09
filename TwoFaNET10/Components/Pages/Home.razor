@@ -1,0 +1,89 @@
+﻿@page "/"
+@rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using TwoFaNET10.Models
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+
+<div class="container mt-5" style="max-width: 700px;">
+    <AuthorizeView>
+        <!-- 🔓 VISIBLE ONLY TO LOGGED-IN USERS -->
+        <Authorized>
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">🚀 User Dashboard</h3>
+                    <span class="badge bg-success">Authenticated</span>
+                </div>
+                <div class="card-body">
+                    <h4 class="mb-4">Welcome back, @CurrentUserFirstName @CurrentUserLastName!</h4>
+                    
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded bg-light h-100">
+                                <h5>🔒 Two-Factor Auth (2FA)</h5>
+                                <p class="small text-muted">Protect your account using app-generated verification codes (TOTP).</p>
+                                <button class="btn btn-sm btn-outline-primary" @onclick="NavigateTo2FA">Configure 2FA</button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded bg-light h-100">
+                                <h5>🔑 Passkeys / WebAuthn</h5>
+                                <p class="small text-muted">Sign in instantly using your fingerprint, face scan, or a hardware security key.</p>
+                                <button class="btn btn-sm btn-outline-success" @onclick="NavigateToPasskeys">Manage Passkeys</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3 text-muted small">
+                        <strong>Registered Email:</strong> @context.User.Identity?.Name <br />
+                        <strong>Account Created:</strong> @CurrentUserCreatedAt.ToShortDateString()
+                    </div>
+                </div>
+            </div>
+        </Authorized>
+
+        <!-- 🔒 VISIBLE ONLY TO ANONYMOUS VISITORS -->
+        <NotAuthorized>
+            <div class="card shadow-sm border-warning">
+                <div class="card-body text-center py-5">
+                    <div class="mb-3 text-warning" style="font-size: 3rem;">⚠️</div>
+                    <h4>Access Denied</h4>
+                    <p class="text-muted">You must be logged in to view your secure dashboard profile parameters.</p>
+                    <div class="mt-4">
+                        <a href="/login" class="btn btn-primary px-4 me-2">Sign In</a>
+                        <a href="/register" class="btn btn-outline-secondary px-4">Register</a>
+                    </div>
+                </div>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private string CurrentUserFirstName { get; set; } = "User";
+    private string CurrentUserLastName { get; set; } = "";
+    private DateTime CurrentUserCreatedAt { get; set; } = DateTime.UtcNow;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userPrincipal = authState.User;
+
+        // If the cookie authentication state is valid, look up their custom SQL columns
+        if (userPrincipal.Identity is { IsAuthenticated: true })
+        {
+            var user = await UserManager.FindByNameAsync(userPrincipal.Identity.Name!);
+            if (user != null)
+            {
+                CurrentUserFirstName = user.FirstName ?? "User";
+                CurrentUserLastName = user.LastName ?? "";
+                CurrentUserCreatedAt = user.CreatedAt;
+            }
+        }
+    }
+
+    private void NavigateTo2FA() => Navigation.NavigateTo("/setup-2fa");
+    private void NavigateToPasskeys() => Navigation.NavigateTo("/manage-passkeys");
+}

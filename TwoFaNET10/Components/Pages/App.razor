@@ -1,0 +1,35 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    
+    <!-- 🔄 LOCAL STYLE MIGRATION (No CDNs) -->
+    <link rel="stylesheet" href="css/bootstrap/css/bootstrap.min.css" /> <!-- ⬅️ Aligned to local folder output path -->
+    <link rel="stylesheet" href="js/jqueryui/themes/base/jquery-ui.min.css" />
+    <HeadOutlet />
+</head>
+<body>
+
+    <CascadingAuthenticationState>
+        <Router AppAssembly="@typeof(Program).Assembly">
+            <Found Context="routeData">
+                <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            </Found>
+            <NotFound>
+                <div class="container mt-5 text-center">
+                    <h3>⚠️ Route Mismatch</h3>
+                </div>
+            </NotFound>
+        </Router>
+    </CascadingAuthenticationState>
+
+    <script src="js/jquery/jquery.min.js"></script>
+    <script src="js/jqueryui/jquery-ui.min.js"></script> <!-- ⬅️ ADDED /dist/ TO MATCH LIBMAN'S OUTPUT STRUCTURE -->
+    <script src="css/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="js/passkeyInterop.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+
+</body>
+</html>

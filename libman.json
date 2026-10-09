@@ -1,0 +1,21 @@
+{
+  "version": "3.0",
+  "defaultProvider": "cdnjs",
+  "libraries": [
+    {
+      "library": "jquery@3.7.1",
+      "destination": "wwwroot/js/jquery",
+      "files": [
+        "jquery.min.js"
+      ]
+    },
+    {
+      "library": "jqueryui@1.13.2",
+      "destination": "wwwroot/js/jqueryui"
+    },
+    {
+      "library": "bootstrap@5.3.3",
+      "destination": "wwwroot/css/bootstrap"
+    }
+  ]
+}

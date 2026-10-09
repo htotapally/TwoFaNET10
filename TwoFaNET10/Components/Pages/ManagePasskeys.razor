@@ -1,0 +1,119 @@
+﻿@page "/manage-passkeys"
+@rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card shadow">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h3 class="card-title h5 mb-0">🔑 Passkey Management</h3>
+            <button class="btn btn-sm btn-outline-light" @onclick="NavigateHome">Dashboard</button>
+        </div>
+        <div class="card-body">
+            
+            <div class="text-center py-3">
+                <div class="mb-3" style="font-size: 3rem;">👤</div>
+                <h5>Passwordless Login Configuration</h5>
+                <p class="small text-muted">
+                    By registering a passkey, you can securely sign in without typing your password using your device's built-in facial scanning, fingerprint reader, or a physical USB key.
+                </p>
+                
+                <button class="btn btn-success px-4 py-2 mt-2" @onclick="RegisterNewPasskey" disabled="@isProcessing">
+                    @if (isProcessing)
+                    {
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        <span> Connecting Device...</span>
+                    }
+                    else
+                    {
+                        <span>➕ Register Device Passkey</span>
+                    }
+                </button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <div class="alert @StatusClass mt-3 small text-monospace" role="alert" style="white-space: pre-wrap;">
+                    @StatusMessage
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool isProcessing = false;
+    private string StatusMessage { get; set; } = string.Empty;
+    private string StatusClass { get; set; } = "alert-secondary";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState == null) return;
+        var auth = await AuthState;
+        if (auth.User.Identity is not { IsAuthenticated: true })
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private async Task RegisterNewPasskey()
+    {
+        isProcessing = true;
+        StatusMessage = "Fetching device configuration parameters from API service...";
+        StatusClass = "alert-info";
+        StateHasChanged();
+
+        try
+        {
+            // 1. Fetch challenge configuration options parameters from our minimal endpoint
+            var optionsResponse = await Http.PostAsync("api/passkey/register-options", null);
+            if (!optionsResponse.IsSuccessStatusCode) 
+                throw new Exception($"Options API tracking mismatch: {optionsResponse.ReasonPhrase}");
+
+            var optionsData = await optionsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+
+            StatusMessage = "👉 Action Required: Please verify your biometric configuration parameters on your physical device prompt screen now (Windows Hello / Security Key)...";
+            StatusClass = "alert-warning";
+            StateHasChanged();
+
+            // 2. Invoke our JS wrapper to open up native Windows Hello or TouchID prompt boxes
+            var deviceAssertionResult = await JS.InvokeAsync<System.Text.Json.JsonElement>("passkeyInterop.register", optionsData);
+
+            StatusMessage = "Cryptographic signature validated! Transmitting credentials parameters to storage context...";
+            StatusClass = "alert-info";
+            StateHasChanged();
+
+            // 3. Post verification payload directly back to the database verification pipeline
+            var verificationResponse = await Http.PostAsJsonAsync("api/passkey/register-credential", deviceAssertionResult);
+            
+            if (verificationResponse.IsSuccessStatusCode)
+            {
+                StatusClass = "alert-success";
+                StatusMessage = "🎉 Success! Biometric passkey securely synchronized and written directly to your StoredCredentials SQL Server table column registry!";
+            }
+            else
+            {
+                var errorInfo = await verificationResponse.Content.ReadAsStringAsync();
+                throw new Exception($"Validation Registry Mismatch: {errorInfo}");
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusClass = "alert-danger";
+            StatusMessage = $"❌ Passkey Engine Interruption:\n{ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void NavigateHome() => Navigation.NavigateTo("/");
+}

@@ -1,0 +1,39 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <main>
+        <!-- 🏠 MIGRATED NAVIGATION MENU SECTION -->
+        <div class="top-row px-4 bg-light border-bottom d-flex justify-content-between align-items-center py-2">
+            <div>
+                <a href="/" class="fw-bold text-decoration-none me-3">🏠 Dashboard</a>
+                <a href="/manage-passkeys" class="text-decoration-none me-3">🔑 Passkeys</a>
+                <a href="/setup-2fa" class="text-decoration-none">🔒 Setup 2FA</a>
+            </div>
+            <div>
+                <AuthorizeView>
+                    <Authorized>
+                        <span class="text-muted small me-3">Logged in</span>
+                        <a href="/logout" class="btn btn-sm btn-outline-danger px-3">Sign Out</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/register" class="me-3 text-decoration-none">Register</a>
+                        <a href="/login" class="btn btn-sm btn-primary px-3">Login</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        <!-- 🔄 MIGRATED CONTAINER PANEL FROM YOUR MVC FILE -->
+        <!-- Preserves your fluid layout adjustments and margin constraints -->
+        <div class="container-fluid body-content" style="margin-top: 15px !important; padding-left: 10px; padding-right: 10px;">
+            @Body @* This behaves exactly like your old @RenderBody() engine! *@
+        </div>
+
+        <!-- 📝 MIGRATED FOOTER SECTION -->
+        <footer class="border-top footer text-muted mt-5 py-3 bg-light text-center">
+            <div class="container">
+                &copy; @DateTime.Now.Year - TwoFactorAuthNet10 Secure Cloud Storage Pipeline
+            </div>
+        </footer>
+    </main>
+</div>
