@@ -1,10 +1,9 @@
 ﻿@page "/login"
-@using System.ComponentModel.DataAnnotations
-@using Microsoft.AspNetCore.Identity
-@using TwoFaNET10.Models
-@inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
-@inject NavigationManager Navigation
+@inherits TwoFaNET10.Components.Pages.Login
+@using TwoFaNET10.Components.Pages
+@using TwoFaNET10.Models;
+@using Shared.Models;
+@attribute [Microsoft.AspNetCore.Mvc.ResponseCache(NoStore = true, Location = Microsoft.AspNetCore.Mvc.ResponseCacheLocation.None)]
 
 <div class="container mt-5" style="max-width: 500px;">
     <div class="card shadow-sm">
@@ -13,54 +12,45 @@
         </div>
         <div class="card-body">
 
-            @if (!ShowTwoFactorScreen)
-            {
-                <!-- PANEL 1: STATIC PASSWORD ENTRY -->
-                <EditForm Model="LoginModel" OnValidSubmit="HandleLogin" FormName="StaticLoginForm" Enhance>
-                    <DataAnnotationsValidator />
+            @* 1. Wrap everything in a single, permanent Unified Form Name *@
+            <EditForm Model="this" OnValidSubmit="HandleFormSubmit" FormName="UnifiedLoginForm" autocomplete="off">
+                <DataAnnotationsValidator />
 
+                @if (!ShowTwoFactorScreen)
+                {
+                    <!-- PANEL 1: PASSWORD ENTRY FIELDS -->
                     <div class="mb-3">
                         <label class="form-label">Email Address / Username</label>
-                        <InputText @bind-Value="LoginModel.Email" class="form-control" placeholder="name@example.com" />
+                        <InputText @bind-Value="LoginModel.Email" class="form-control" placeholder="name@example.com" autocomplete="new-password" />
                         <ValidationMessage For="@(() => LoginModel.Email)" class="text-danger" />
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">Password</label>
-                        <InputText @bind-Value="LoginModel.Password" type="password" class="form-control" />
+                        <InputText @bind-Value="LoginModel.Password" type="password" class="form-control" autocomplete="new-password" />
                         <ValidationMessage For="@(() => LoginModel.Password)" class="text-danger" />
                     </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Sign In</button>
+                }
+                else
+                {
+                    <!-- PANEL 2: 2FA INPUT FIELDS -->
+                    <div class="alert alert-info text-center py-2 mb-3 small">
+                        🔒 <strong>Two-Factor Verification Required:</strong> Enter the 6-digit code from your authenticator device.
+                    </div>
 
-                    <button type="submit" class="btn btn-primary w-100 py-2">
-                        <span>Sign In</span>
-                    </button>
-                </EditForm>
-            }
-            else
-            {
-                <!-- PANEL 2: STATIC 2FA FORM SUBMISSION -->
-                <div class="alert alert-info text-center py-2 mb-3 small">
-                    🔒 <strong>Two-Factor Verification Required:</strong> Enter the 6-digit code from your authenticator device.
-                </div>
-
-                <EditForm Model="TwoFactorModel" OnValidSubmit="HandleTwoFactorVerification" FormName="Static2FactorForm" Enhance>
-                    <DataAnnotationsValidator />
-
-                    <!-- Persist email back across static post cycles -->
+                    <!-- Explicitly persist credentials via hidden tracking parameters -->
+                    <input type="hidden" name="IsTwoFactorRequired" value="true" />
                     <input type="hidden" name="LoginModel.Email" value="@LoginModel.Email" />
                     <input type="hidden" name="LoginModel.Password" value="@LoginModel.Password" />
 
                     <div class="mb-3">
                         <label class="form-label font-weight-bold">Verification Token Code</label>
-                        <InputText @bind-Value="TwoFactorModel.TwoFactorCode" class="form-control text-center text-monospace font-weight-bold" style="font-size: 1.5rem;" placeholder="000000" maxlength="6" autofocus />
+                        <InputText @bind-Value="TwoFactorModel.TwoFactorCode" class="form-control text-center text-monospace font-weight-bold" style="font-size: 1.5rem;" placeholder="000000" maxlength="6" autofocus autocomplete="one-time-code" />
                         <ValidationMessage For="@(() => TwoFactorModel.TwoFactorCode)" class="text-danger small" />
                     </div>
-
-                    <button type="submit" class="btn btn-success w-100 py-2">
-                        <span>Verify and Login</span>
-                    </button>
-                </EditForm>
-            }
+                    <button type="submit" class="btn btn-success w-100 py-2">Verify and Login</button>
+                }
+            </EditForm>
 
             @if (!string.IsNullOrEmpty(ResultMessage))
             {
@@ -72,111 +62,3 @@
         </div>
     </div>
 </div>
-
-@code {
-    [SupplyParameterFromForm]
-    public LoginRequest LoginModel { get; set; } = new();
-
-    [SupplyParameterFromForm]
-    public TwoFactorRequest TwoFactorModel { get; set; } = new();
-
-    private bool ShowTwoFactorScreen { get; set; } = false;
-    private string ResultMessage { get; set; } = string.Empty;
-    private string ResultClass { get; set; } = string.Empty;
-
-    protected override void OnInitialized()
-    {
-        if (string.IsNullOrEmpty(LoginModel.Email))
-        {
-            LoginModel.Email = "";
-            LoginModel.Password = "";
-        }
-
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("error", out var errorMsg))
-        {
-            ResultClass = "alert-danger";
-            ResultMessage = $"❌ Verification Error: {errorMsg}";
-            
-            if (errorMsg.ToString().Contains("Token"))
-            {
-                ShowTwoFactorScreen = true;
-            }
-        }
-    }
-
-    private async Task HandleLogin()
-    {
-        ResultMessage = string.Empty;
-
-        var targetUser = await UserManager.FindByEmailAsync(LoginModel.Email);
-        if (targetUser == null)
-        {
-            ResultClass = "alert-danger";
-            ResultMessage = "❌ Invalid login attempt. User not found.";
-            return;
-        }
-
-        var checkPassword = await SignInManager.CheckPasswordSignInAsync(targetUser, LoginModel.Password, lockoutOnFailure: true);
-
-        if (checkPassword.Succeeded)
-        {
-            try
-            {
-                Navigation.NavigateTo($"/api/auth/login-bypass-direct?email={LoginModel.Email}", forceLoad: true);
-            }
-            catch (NavigationException)
-            {
-                // 🔄 CRITICAL REPAIR: Intentionally catch and allow the framework redirect to complete natively
-                throw;
-            }
-        }
-        else if (checkPassword.RequiresTwoFactor)
-        {
-            ShowTwoFactorScreen = true;
-            ResultClass = "alert-info";
-            ResultMessage = "Password confirmed! Please input your 6-digit authenticator code.";
-        }
-        else
-        {
-            ResultClass = "alert-danger";
-            ResultMessage = "❌ Invalid password credential parameters.";
-        }
-    }
-
-    private async Task HandleTwoFactorVerification()
-    {
-        ResultMessage = string.Empty;
-
-        var targetUser = await UserManager.FindByEmailAsync(LoginModel.Email);
-        if (targetUser == null)
-        {
-            ResultClass = "alert-danger";
-            ResultMessage = "❌ Session lost. Please refresh and retry.";
-            return;
-        }
-
-        var cleanCode = TwoFactorModel.TwoFactorCode.Replace(" ", "").Replace("-", "");
-        
-        try
-        {
-            Navigation.NavigateTo($"/api/auth/login-2fa-form-redirect?email={LoginModel.Email}&code={cleanCode}", forceLoad: true);
-        }
-        catch (NavigationException)
-        {
-            // 🔄 CRITICAL REPAIR: Allow the cross-circuit HTTP pipeline jump to fire
-            throw;
-        }
-    }
-
-    public class LoginRequest 
-    {
-        [Required] public string Email { get; set; } = string.Empty;
-        [Required] public string Password { get; set; } = string.Empty;
-    }
-
-    public class TwoFactorRequest
-    {
-        [Required] public string TwoFactorCode { get; set; } = string.Empty;
-    }
-}

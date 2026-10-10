@@ -6,6 +6,10 @@ using TwoFaNET10.Components.Pages;
 using TwoFaNET10.Data;
 using TwoFaNET10.Models;
 using TwoFaNET10.Services;
+using TwoFaNET10.Extensions;
+using Shared.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +40,69 @@ builder.Services.AddFido2(options =>
     options.Origins = builder.Configuration.GetSection("Fido2:Origins").Get<HashSet<string>>() ?? [];
     options.TimestampDriftTolerance = builder.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
 });
+
+// Inside Program.cs
+
+
+// Inside Program.cs
+
+// Inside Program.cs
+
+// Inside Program.cs
+
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+{
+    // ✨ FIX: We omit the broken shortcut variable line entirely!
+    // Simply map your custom descriptor string key straight into the internal dictionary:
+    options.Tokens.ProviderMap["CustomEmailProvider"] =
+        new Microsoft.AspNetCore.Identity.TokenProviderDescriptor(typeof(Microsoft.AspNetCore.Identity.EmailTokenProvider<ApplicationUser>));
+})
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddDefaultTokenProviders();
+
+
+/*
+// 2. Register your user identity core and standard default layouts
+builder.Services.AddIdentityCore<ApplicationUser>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+// 1. Explicitly configure your Identity options schema parameters
+builder.Services.Configure(options =>
+{
+    // Configure your programmatically injected string key name
+    options.Tokens.EmailTwoFactorTokenProvider = "CustomEmailProvider";
+});
+// 3. Bind your custom string descriptor to the Identity Core Token Provider Map
+builder.Services.Configure(options =>
+{
+    options.Tokens.ProviderMap["CustomEmailProvider"] =
+        new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
+});
+*/
+
+// 4. Bind appsettings.json dictionary attributes straight to your SmtpSettings wrapper
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+
+// 5. Cleaned Scoped Lambda Factory registering your concrete SES delivery handler
+builder.Services.AddScoped<IEmailService>(serviceProvider =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var smtpSettings = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmtpSettings>>().Value;
+
+    // 🌟 FIX: Updated fallback address to use a valid AWS SES endpoint format
+    string sesHost = configuration["SES_SMTP_host"] ?? "email-smtp.us-east-1.amazonaws.com";
+    string sesUsername = smtpSettings.UserName;
+    string sesPassword = smtpSettings.Password;
+
+    return new SesEmailService(
+        host: sesHost,
+        port: 587,
+        username: sesUsername,
+        password: sesPassword
+    );
+});
+
 
 // 3. Documentation Tools & Controllers
 builder.Services.AddOpenApi();
@@ -91,138 +158,7 @@ app.MapRazorComponents<App>()
 
 app.MapControllers();
 
-// Endpoint B: Validates native form submissions for users with 2FA active
-app.MapPost("api/auth/login-2fa-form", async (
-    [Microsoft.AspNetCore.Mvc.FromForm] string Email,
-    [Microsoft.AspNetCore.Mvc.FromForm] string TwoFactorCode,
-    SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> userManager) =>
-{
-    var user = await userManager.FindByEmailAsync(Email);
-    if (user == null) return Results.Redirect("/login?error=UserSessionMissing");
-
-    var cleanCode = TwoFactorCode.Replace(" ", "").Replace("-", "");
-
-    // Validates token code directly against standard clock steps
-    var isTokenValid = await userManager.VerifyTwoFactorTokenAsync(user, "Authenticator", cleanCode);
-
-    if (isTokenValid)
-    {
-        // Emit authentication cookie cleanly onto headers outside WebSocket boundary
-        await signInManager.SignInAsync(user, isPersistent: true);
-        return Results.Redirect("/"); // Redirect cleanly to User Dashboard!
-    }
-
-    // Capture what token the clock expected to display in redirect error text parameters
-    var serverExpected = await userManager.GenerateTwoFactorTokenAsync(user, "Authenticator");
-    return Results.Redirect($"/login?error=InvalidToken_Expected_{serverExpected}");
-});
-
-
-// ==========================================================
-// 🔑 PASSKEY / WEBAUTHN API MINIMAL ENDPOINTS
-// ==========================================================
-
-app.MapPost("api/passkey/register-options", async (
-    HttpContext context,
-    IPasskeyService passkeyService,
-    UserManager<ApplicationUser> userManager) =>
-{
-    if (context.User.Identity is not { IsAuthenticated: true })
-        return Results.Unauthorized();
-
-    var user = await userManager.FindByNameAsync(context.User.Identity.Name!);
-    if (user == null) return Results.BadRequest("User session profile not found.");
-
-    var options = await passkeyService.GetAttestationOptionsAsync(user);
-    context.Session.SetString("fido2.registerOptions", options.ToJson());
-
-    return Results.Ok(options);
-});
-
-app.MapPost("api/passkey/register-credential", async (
-    HttpContext context,
-    [Microsoft.AspNetCore.Mvc.FromBody] Fido2NetLib.AuthenticatorAttestationRawResponse clientResponse,
-    IPasskeyService passkeyService,
-    UserManager<ApplicationUser> userManager) =>
-{
-    if (context.User.Identity is not { IsAuthenticated: true })
-        return Results.Unauthorized();
-
-    var user = await userManager.FindByNameAsync(context.User.Identity.Name!);
-    if (user == null) return Results.BadRequest("User not found.");
-
-    var optionsJson = context.Session.GetString("fido2.registerOptions");
-    if (string.IsNullOrEmpty(optionsJson))
-        return Results.BadRequest("Passkey register tracking session expired. Please retry.");
-
-    var result = await passkeyService.MakeCredentialAsync(
-        clientResponse,
-        user,
-        friendlyName: $"{user.UserName}'s Device Key"
-    );
-
-    if (result.Success)
-    {
-        return Results.Ok(new { success = true, message = "Passkey securely committed to SQL Server!" });
-    }
-
-    return Results.BadRequest(result.Error);
-});
-
-// Endpoint A: Handles direct sign-in for users with 2FA active
-app.MapGet("api/auth/login-bypass-direct", async (
-    string email,
-    SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> userManager) =>
-{
-    var user = await userManager.FindByEmailAsync(email);
-    if (user == null) return Results.Redirect("/login?error=UserNotFound");
-
-    // 🔄 TESTING REPAIR: Temporarily allow the redirect handshake to write cookies natively 
-    await signInManager.SignInAsync(user, isPersistent: true);
-    return Results.Redirect("/"); // Direct routing access to your User Dashboard
-});
-
-
-// Endpoint B: Validates 2FA submissions entirely outside of the WebSockets layer
-app.MapGet("api/auth/login-2fa-form-redirect", async (
-    string email,
-    string code,
-    SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> userManager) =>
-{
-    var user = await userManager.FindByEmailAsync(email);
-    if (user == null) return Results.Redirect("/login?error=UserSessionMissing");
-
-    var cleanCode = code.Replace(" ", "").Replace("-", "");
-
-    // Check token natively against standard clock steps
-    var isTokenValid = await userManager.VerifyTwoFactorTokenAsync(user, "Authenticator", cleanCode);
-
-    if (isTokenValid)
-    {
-        // Emit authentication cookie onto clean response headers safely!
-        await signInManager.SignInAsync(user, isPersistent: true);
-        return Results.Redirect("/"); // Instant access to dashboard!
-    }
-
-    // Capture exact expected token string if clock synchronization drifted
-    var serverExpected = await userManager.GenerateTwoFactorTokenAsync(user, "Authenticator");
-    return Results.Redirect($"/login?error=InvalidToken_Expected_{serverExpected}");
-});
-
-// ==========================================================
-// 🔒 SECURE LOGOUT HTTP ENDPOINT
-// ==========================================================
-app.MapGet("api/auth/logout-direct", async (
-    SignInManager<ApplicationUser> signInManager) =>
-{
-    // Wipes out the identity authentication cookie natively from browser response headers
-    await signInManager.SignOutAsync();
-
-    // Redirects the visitor cleanly back to the empty sign-in portal
-    return Results.Redirect("/login");
-});
+app.MapAuthEndpoints();
+app.MapPasskeyEndpoints();
 
 app.Run();
