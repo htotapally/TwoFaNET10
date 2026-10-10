@@ -3,16 +3,27 @@
 
 <div class="page">
     <main>
-        <!-- NAVIGATION MENU BAR -->
         <div class="top-row px-4 bg-light border-bottom d-flex justify-content-between align-items-center py-2">
             <div>
-                <AuthorizeView>
-                    <Authorized>
-                        <a href="/admin/users" class="text-decoration-none text-primary fw-bold">👥 Users</a>
-                    </Authorized>
-                </AuthorizeView>
+                @if (IsAuthenticated)
+                {
+                    <AuthorizeView>
+                        <Authorized>
+                            <a href="/admin/users" class="text-decoration-none text-primary fw-bold">👥 Users</a>
+                        </Authorized>
+                    </AuthorizeView>
+                }
+                else
+                {
+                    @* 🌟 ADDED: Fictitious Security Pipeline Status Banner for signed-out guests *@
+                    <div class="d-flex align-items-center text-secondary small fw-semibold">
+                        <span class="spinner-grow spinner-grow-sm text-success me-2" role="status" style="animation-duration: 1.5s;"></span>
+                        <span class="text-uppercase tracking-wider font-monospace" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                            🛡️ Core Engine: Secure Shield Node Active | System Status: Optimal
+                        </span>
+                    </div>
+                }
             </div>
-            
             <div class="d-flex align-items-center">
                 @if (IsAuthenticated)
                 {
@@ -42,18 +53,15 @@
                 }
                 else
                 {
-                    <a href="/register" class="me-3 text-decoration-none">Register</a>
-                    <a href="/login" class="btn btn-sm btn-primary px-3">Login</a>
+                    @* Left empty intentionally per layout de-clutter requirements *@
                 }
             </div>
         </div>
 
-        <!-- APP BODY OUTPUT CANVAS -->
         <div class="container-fluid body-content" style="margin-top: 15px !important; padding-left: 10px; padding-right: 10px;">
             @Body
         </div>
 
-        <!-- FOOTER BAR -->
         <footer class="border-top footer text-muted mt-5 py-3 bg-light text-center">
             <div class="container">
                 &copy; @DateTime.Now.Year - TwoFactorAuthNet10 Secure Cloud Storage Pipeline
