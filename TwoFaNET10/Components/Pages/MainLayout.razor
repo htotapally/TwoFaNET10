@@ -1,12 +1,92 @@
 ﻿@inherits LayoutComponentBase
 @using Microsoft.AspNetCore.Components.Authorization
 
+<style>
+    /* TOP ROW BRANDING BAR (Stacked Layer 1) */
+    .top-brand-bar {
+        background-color: #00A3E0 !important; /* Vivid Blue Match */
+        text-align: center;
+        border-top-left-radius: 8px;
+        border-top-right-radius: 8px;
+        overflow: hidden;
+        padding: 10px 0;
+    }
+
+    .top-brand-title {
+        color: #061A33 !important; /* Deep Navy Text Match */
+        font-size: 24px;
+        font-weight: bold;
+        letter-spacing: 1pt;
+        margin: 0;
+    }
+
+    /* NAVIGATION ACTIONS BAR (Stacked Layer 2) */
+    .lower-menu-bar {
+        background-color: #f8f9fa !important;
+        border-bottom: 1px solid #dee2e6;
+        padding: 8px 24px !important;
+    }
+    
+    .lower-menu-bar a, .lower-menu-bar button, .lower-menu-bar span {
+        color: #002D62 !important; /* Deep Navy Link Match */
+        font-weight: bold !important;
+    }
+
+    .lower-menu-bar a:hover, .dropdown-item:hover {
+        color: #ffffff !important;
+        background-color: #00A3E0 !important;
+        border-radius: 4px;
+    }
+
+    /* PERSISTENT FLOATING FOOTER BAR */
+    #footer.footer-fixed-bottom {
+        position: fixed;
+        background-color: #00A3E0;
+        bottom: 1px;
+        left: 0px;
+        right: 0px;
+        margin-bottom: 0;
+        z-index: 1030;
+        min-height: 50px;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+        border-top: 1px solid #080808;
+    }
+
+    #footer .copyright-center {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+        white-space: nowrap;
+        color: #061A33;
+        font-weight: bold;
+    }
+
+    body {
+        padding-bottom: 80px;
+    }
+</style>
+
 <div class="page">
     <main>
-        <div class="top-row px-4 bg-light border-bottom d-flex justify-content-between align-items-center py-2">
-            <div>
+        <!-- BAR 1: Top Brand Header Title Row (Always Visible) -->
+        <div class="top-brand-bar">
+            <h1 class="top-brand-title">
+                CDOT Quality Program Management Consultant (QPMC) Timesheet Tracking System
+            </h1>
+        </div>
+
+        <!-- BAR 2: Lower Navigation Menu Bar (Actions View) -->
+        <div class="lower-menu-bar d-flex justify-content-between align-items-center">
+            
+            <!-- LEFT CONTAINER AREA: Workspace Navigation Links -->
+            <div class="d-flex align-items-center">
                 @if (IsAuthenticated)
                 {
+                    <a href="/" class="text-decoration-none text-dark me-4 align-baseline">🏠 Dashboard</a>
+                    
                     <AuthorizeView>
                         <Authorized>
                             <a href="/admin/users" class="text-decoration-none text-primary fw-bold">👥 Users</a>
@@ -15,26 +95,27 @@
                 }
                 else
                 {
-                    <!-- Fictitious Security Pipeline Status Banner for signed-out guests -->
+                    <!-- Fictitious Security Shield status updates inside the lower empty container link grid -->
                     <div class="d-flex align-items-center text-secondary small fw-semibold">
                         <span class="spinner-grow spinner-grow-sm text-success me-2" role="status" style="animation-duration: 1.5s;"></span>
                         <span class="text-uppercase tracking-wider font-monospace" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-                            🛡️ Core Engine: Secure Shield Node Active | System Status: Optimal
+                            🛡️ Core Engine: Secure Shield Node Active
                         </span>
                     </div>
                 }
             </div>
+            
+            <!-- RIGHT CONTAINER AREA: Profile Action Control Elements -->
             <div class="d-flex align-items-center">
                 @if (IsAuthenticated)
                 {
-                    <a href="/" class="text-decoration-none text-dark me-4 align-baseline">🏠 Dashboard</a>
-
-                    <!-- Consolidated User Profile & Nested Submenu Dropdown -->
+                    <!-- User Profile & Nested Submenu Dropdown Container -->
                     <div class="dropdown d-inline-block">
                         <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary position-relative" 
                                 type="button" 
                                 id="userProfileDropdown" 
                                 data-bs-toggle="dropdown" 
+                                data-bs-auto-close="outside"
                                 aria-expanded="false"
                                 title="Account Options"
                                 style="font-size: 1.25rem; transition: transform 0.2s;"
@@ -43,34 +124,34 @@
                             👤
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
-                            <!-- Header tracking the active session address info -->
                             <li class="px-3 py-2 border-bottom bg-light mb-1">
                                 <div class="text-muted" style="font-size: 0.75rem; text-uppercase: uppercase; letter-spacing: 0.5px;">Logged in as</div>
                                 <div class="text-dark fw-bold small text-truncate">@UserName</div>
                             </li>
-                            
-                            <!-- ⚙️ Main Settings Label Acting as the Submenu Header -->
                             <li>
-                                <div class="px-3 pt-2 pb-1 text-uppercase tracking-wider font-monospace text-muted fw-bold" style="font-size: 0.75rem;">
-                                    ⚙️ Settings
-                                </div>
+                                <button class="btn btn-link dropdown-item d-flex align-items-center justify-content-between text-uppercase tracking-wider font-monospace text-muted fw-bold py-2 px-3 border-0 text-start" 
+                                        type="button"
+                                        data-bs-toggle="collapse" 
+                                        data-bs-target="#settingsSubmenu" 
+                                        aria-expanded="false" 
+                                        style="font-size: 0.75rem; box-shadow: none;">
+                                    <span>⚙️ Settings</span>
+                                    <span class="small opacity-50">▼</span>
+                                </button>
                             </li>
-                            
-                            <!-- 🔑 Passkeys (Indented Submenu Item) -->
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary" href="/manage-passkeys">
-                                    <span class="me-2" style="font-size: 0.9rem;">┕ 🔑</span> Passkeys
-                                </a>
-                            </li>
-                            
-                            <!-- 🔒 Setup 2FA (Indented Submenu Item) -->
-                            <li>
-                                <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary border-bottom pb-3 mb-2" href="/setup-2fa">
-                                    <span class="me-2" style="font-size: 0.9rem;">┕ 🔒</span> Setup 2FA
-                                </a>
-                            </li>
-                            
-                            <!-- Consolidated Sign Out Option with your 3D half-opened door icon -->
+                            <div class="collapse" id="settingsSubmenu">
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary" href="/manage-passkeys">
+                                        <span class="me-2" style="font-size: 0.9rem;">┕ 🔑</span> Passkeys
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary" href="/setup-2fa">
+                                        <span class="me-2" style="font-size: 0.9rem;">┕ 🔒</span> Setup 2FA
+                                    </a>
+                                </li>
+                            </div>
+                            <li class="border-bottom my-2"></li>
                             <li>
                                 <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold" href="/logout">
                                     <span>Sign Out</span>
@@ -88,29 +169,25 @@
                         </ul>
                     </div>
                 }
-                else
-                {
-                    @* Left empty intentionally per layout de-clutter requirements *@
-                }
             </div>
         </div>
 
-        <div class="container-fluid body-content" style="margin-top: 15px !important; padding-left: 10px; padding-right: 10px;">
+        <!-- APP BODY OUTPUT CANVAS -->
+        <div class="container-fluid body-content" style="margin-top: 25px !important; padding-left: 15px; padding-right: 15px;">
             @Body
         </div>
 
-        <footer class="border-top footer text-muted mt-5 py-3 bg-light text-center">
-            <div class="container">
-                &copy; @DateTime.Now.Year - TwoFactorAuthNet10 Secure Cloud Storage Pipeline
+        <!-- FLOATING FOOTER MARGIN MATCH -->
+        <div id="footer" class="footer-fixed-bottom">
+            <div class="copyright-center">
+                &copy; 2026 - @DateTime.Now.Year Chicago Department of Transportation (CDOT). All Rights Reserved.
             </div>
-        </footer>
+        </div>
     </main>
 </div>
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthStateTask { get; set; }
-
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
     private bool IsAuthenticated { get; set; }
     private string UserName { get; set; } = string.Empty;
 
@@ -120,7 +197,6 @@
         {
             var authState = await AuthStateTask;
             var user = authState.User;
-
             IsAuthenticated = user.Identity?.IsAuthenticated ?? false;
             UserName = user.Identity?.Name ?? string.Empty;
         }
