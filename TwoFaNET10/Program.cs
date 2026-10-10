@@ -10,6 +10,7 @@ using TwoFaNET10.Extensions;
 using Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using TwoFaNET10.Shared.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -98,13 +99,16 @@ void ConfigureEmailMessagingPipeline(WebApplicationBuilder b)
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
         var smtpSettings = serviceProvider.GetRequiredService<IOptions<SmtpSettings>>().Value;
 
-        string sesHost = configuration["SES_SMTP_host"] ?? "://amazonaws.com";
+        string sesHost = smtpSettings.Host ?? "://amazonaws.com";
         string sesUsername = smtpSettings.UserName;
         string sesPassword = smtpSettings.Password;
+        int sesPort = smtpSettings.Port;
+        string sesFrom = smtpSettings.From;
 
         return new SesEmailService(
             host: sesHost,
-            port: 587,
+            port: sesPort,
+            from: sesFrom,
             username: sesUsername,
             password: sesPassword
         );

@@ -15,6 +15,6 @@ namespace Shared.Services
 
         string Password { get; }
 
-        Task SendEmailAsync(MailMessage mailMessage, string hostName = null);
+        Task SendEmailAsync(string emailToken, string toEmail);
     }
 }

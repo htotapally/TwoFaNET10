@@ -42,6 +42,22 @@ public static class AccountEndpoints
         .WithName("Get2FaSetupUri")
         .WithOpenApi();
 
+        // Inside Extensions/AccountEndpoints.cs -> MapAccountEndpoints()
+
+        // 🌟 Exposed endpoint: GET /api/account/users
+        group.MapGet("users", async (IMediator mediator) =>
+        {
+            var query = new GetUsersQuery();
+            var result = await mediator.Send(query);
+
+            return Results.Ok(result);
+        })
+        .RequireAuthorization() // Restricts data access strictly to authenticated sessions
+        .WithName("GetRegisteredUsers")
+        .WithOpenApi();
+
         return app;
     }
+
+
 }
