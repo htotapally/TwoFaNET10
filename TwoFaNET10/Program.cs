@@ -166,15 +166,19 @@ void ConfigureSecurityAndRouting(WebApplication appInstance)
     appInstance.UseAuthorization();
 }
 
+// Inside Program.cs -> Near the very bottom
+
 void ConfigureEndpointMappings(WebApplication appInstance)
 {
     // Render UI Components
     appInstance.MapRazorComponents<App>()
        .AddInteractiveServerRenderMode();
 
-    appInstance.MapControllers();
+    // ✨ ADDED: Modern Minimal API Grouped Endpoint Mapping
+    appInstance.MapAccountEndpoints();
 
     // Custom Extracted Minimal Endpoints
     appInstance.MapAuthEndpoints();
     appInstance.MapPasskeyEndpoints();
 }
+
