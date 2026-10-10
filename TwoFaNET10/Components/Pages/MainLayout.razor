@@ -1,42 +1,59 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 
 <div class="page">
     <main>
-        <!-- 🏠 MIGRATED NAVIGATION MENU SECTION -->
+        <!-- NAVIGATION MENU BAR -->
         <div class="top-row px-4 bg-light border-bottom d-flex justify-content-between align-items-center py-2">
             <div>
-                <a href="/" class="fw-bold text-decoration-none me-3">🏠 Dashboard</a>
-                <a href="/manage-passkeys" class="text-decoration-none me-3">🔑 Passkeys</a>
-                <a href="/setup-2fa" class="text-decoration-none me-3">🔒 Setup 2FA</a>
-                
-                @* ✨ ADDED: Securely scoped menu item to display users *@
                 <AuthorizeView>
                     <Authorized>
-                        <a href="/admin/users" class="text-decoration-none text-primary">👥 Users</a>
+                        <a href="/admin/users" class="text-decoration-none text-primary fw-bold">👥 Users</a>
                     </Authorized>
                 </AuthorizeView>
             </div>
-            <div>
-                <AuthorizeView>
-                    <Authorized>
-                        <span class="text-muted small me-3">Logged in</span>
-                        <a href="/logout" class="btn btn-sm btn-outline-danger px-3">Sign Out</a>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a href="/register" class="me-3 text-decoration-none">Register</a>
-                        <a href="/login" class="btn btn-sm btn-primary px-3">Login</a>
-                    </NotAuthorized>
-                </AuthorizeView>
+            
+            <div class="d-flex align-items-center">
+                @if (IsAuthenticated)
+                {
+                    <a href="/" class="text-decoration-none text-dark me-3 align-baseline">🏠 Dashboard</a>
+
+                    <span class="text-muted small me-3">👋 Welcome, <strong>@UserName</strong></span>
+                    
+                    <div class="dropdown d-inline-block me-3">
+                        <button class="btn btn-link text-decoration-none dropdown-toggle p-0 border-0 align-baseline text-dark" 
+                                type="button" 
+                                id="settingsDropdown" 
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false">
+                            ⚙️ Settings
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="settingsDropdown">
+                            <li>
+                                <a class="dropdown-item" href="/manage-passkeys">🔑 Passkeys</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="/setup-2fa">🔒 Setup 2FA</a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <a href="/logout" class="btn btn-sm btn-outline-danger px-3">Sign Out</a>
+                }
+                else
+                {
+                    <a href="/register" class="me-3 text-decoration-none">Register</a>
+                    <a href="/login" class="btn btn-sm btn-primary px-3">Login</a>
+                }
             </div>
         </div>
 
-        <!-- 🔄 MIGRATED CONTAINER PANEL FROM YOUR MVC FILE -->
-        <!-- Preserves your fluid layout adjustments and margin constraints -->
+        <!-- APP BODY OUTPUT CANVAS -->
         <div class="container-fluid body-content" style="margin-top: 15px !important; padding-left: 10px; padding-right: 10px;">
-            @Body @* This behaves exactly like your old @RenderBody() engine! *@
+            @Body
         </div>
 
-        <!-- 📝 MIGRATED FOOTER SECTION -->
+        <!-- FOOTER BAR -->
         <footer class="border-top footer text-muted mt-5 py-3 bg-light text-center">
             <div class="container">
                 &copy; @DateTime.Now.Year - TwoFactorAuthNet10 Secure Cloud Storage Pipeline
@@ -44,3 +61,23 @@
         </footer>
     </main>
 </div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private bool IsAuthenticated { get; set; }
+    private string UserName { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            var user = authState.User;
+
+            IsAuthenticated = user.Identity?.IsAuthenticated ?? false;
+            UserName = user.Identity?.Name ?? string.Empty;
+        }
+    }
+}
