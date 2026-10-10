@@ -60,6 +60,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
+// Tells MediatR to scan the assembly compiling your Program file for execution slices
+builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
 /*
 // 2. Register your user identity core and standard default layouts

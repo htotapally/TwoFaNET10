@@ -1,6 +1,9 @@
 ﻿@page "/logout"
-@rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
-@inject IJSRuntime JS
+@* 1. 🌟 CRITICAL BUG FIX: Completely removed the interactive @rendermode line *@
+@using Microsoft.AspNetCore.Identity
+@using TwoFaNET10.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Navigation
 
 <div class="container mt-5 text-center" style="max-width: 400px;">
     <div class="card shadow-sm p-4">
@@ -11,27 +14,16 @@
 </div>
 
 @code {
-    // 🔄 FIX: Use OnAfterRenderAsync to trigger JavaScript after the page is safely mounted
-        protected override async Task OnAfterRenderAsync(bool firstRender)
+    // 2. Changed to standard sync initialization for Static SSR execution
+    protected override void OnInitialized()
     {
-        if (firstRender)
-        {
-            try
-            {
-                // 🔄 SAFE LOGOUT HANDSHAKE: Trigger JavaScript redirect natively
-                await JS.InvokeVoidAsync("window.location.assign", "/api/auth/logout-direct");
-            }
-            catch (System.Threading.Tasks.TaskCanceledException)
-            {
-                // 🔓 INTENTIONAL CATCH: Bypasses the harmless exception that happens 
-                // when the browser tears down the WebSocket line during redirection.
-            }
-            catch (Exception ex)
-            {
-                // Fail silently or log other unexpected interface exceptions
-                System.Diagnostics.Debug.WriteLine($"Logout redirection detail: {ex.Message}");
-            }
-        }
-    }
+        // Because the page runs under a static HTTP request lifecycle,
+        // this handler successfully fires BEFORE any HTML headers are locked down!
 
+        // We bypass the async await block using the direct cross-circuit thread pool capture
+        Task.Run(async () => await SignInManager.SignOutAsync()).GetAwaiter().GetResult();
+
+        // Bounce back safely to the pristine login entry portal
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
 }
