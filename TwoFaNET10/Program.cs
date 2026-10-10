@@ -13,154 +13,168 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-                       ?? throw new Exception("Missing connection string");
+// ==========================================================
+// 🚀 ORCHESTRATION LAYER: BUILDER STAGE (SERVICE INJECTION)
+// ==========================================================
 
-// 1. Database & ASP.NET Core Identity Configuration
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
-
-builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-{
-    options.Stores.MaxLengthForKeys = 256;
-})
-.AddEntityFrameworkStores<ApplicationDbContext>()
-.AddSignInManager();
-
-// Explicitly register token support tailored to custom ApplicationUser rows
-builder.Services.AddIdentityCore<ApplicationUser>(options => { })
-    .AddDefaultTokenProviders();
-
-// 2. Fido2 / Passkey Services Setup
-builder.Services.AddScoped<IPasskeyService, PasskeyService>();
-builder.Services.AddFido2(options =>
-{
-    options.ServerDomain = builder.Configuration["Fido2:ServerDomain"] ?? "localhost";
-    options.ServerName = builder.Configuration["Fido2:ServerName"] ?? "TwoFactorAuth";
-    options.Origins = builder.Configuration.GetSection("Fido2:Origins").Get<HashSet<string>>() ?? [];
-    options.TimestampDriftTolerance = builder.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
-});
-
-// Inside Program.cs
-
-
-// Inside Program.cs
-
-// Inside Program.cs
-
-// Inside Program.cs
-
-builder.Services.AddIdentityCore<ApplicationUser>(options =>
-{
-    // ✨ FIX: We omit the broken shortcut variable line entirely!
-    // Simply map your custom descriptor string key straight into the internal dictionary:
-    options.Tokens.ProviderMap["CustomEmailProvider"] =
-        new Microsoft.AspNetCore.Identity.TokenProviderDescriptor(typeof(Microsoft.AspNetCore.Identity.EmailTokenProvider<ApplicationUser>));
-})
-.AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
-
-// Tells MediatR to scan the assembly compiling your Program file for execution slices
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
-
-/*
-// 2. Register your user identity core and standard default layouts
-builder.Services.AddIdentityCore<ApplicationUser>()
-    .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders();
-
-// 1. Explicitly configure your Identity options schema parameters
-builder.Services.Configure(options =>
-{
-    // Configure your programmatically injected string key name
-    options.Tokens.EmailTwoFactorTokenProvider = "CustomEmailProvider";
-});
-// 3. Bind your custom string descriptor to the Identity Core Token Provider Map
-builder.Services.Configure(options =>
-{
-    options.Tokens.ProviderMap["CustomEmailProvider"] =
-        new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
-});
-*/
-
-// 4. Bind appsettings.json dictionary attributes straight to your SmtpSettings wrapper
-builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
-
-// 5. Cleaned Scoped Lambda Factory registering your concrete SES delivery handler
-builder.Services.AddScoped<IEmailService>(serviceProvider =>
-{
-    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
-    var smtpSettings = serviceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmtpSettings>>().Value;
-
-    // 🌟 FIX: Updated fallback address to use a valid AWS SES endpoint format
-    string sesHost = configuration["SES_SMTP_host"] ?? "email-smtp.us-east-1.amazonaws.com";
-    string sesUsername = smtpSettings.UserName;
-    string sesPassword = smtpSettings.Password;
-
-    return new SesEmailService(
-        host: sesHost,
-        port: 587,
-        username: sesUsername,
-        password: sesPassword
-    );
-});
-
-
-// 3. Documentation Tools & Controllers
-builder.Services.AddOpenApi();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddControllers();
-
-// 4. Session & HTTP Context State
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession();
-builder.Services.AddHttpContextAccessor();
-
-// 5. Core Blazor Interactivity & Cookie Sync Mechanics
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
-
-builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
-
-builder.Services.AddScoped(sp => new HttpClient
-{
-    BaseAddress = new Uri("https://localhost:7272/")
-});
+ConfigureDatabaseAndIdentity(builder);
+ConfigurePasskeyAuthentication(builder);
+ConfigureEmailMessagingPipeline(builder);
+ConfigureStateAndHttpInfrastructure(builder);
+ConfigureBlazorAndControllers(builder);
 
 var app = builder.Build();
 
-// ==========================================
-// 🔄 PIPELINE EXECUTION MIDDLEWARE ORDER
-// ==========================================
+// ==========================================================
+// 🛠️ ORCHESTRATION LAYER: PIPELINE STAGE (MIDDLEWARE CONFIG)
+// ==========================================================
 
-if (app.Environment.IsDevelopment())
+ConfigureDevelopmentTools(app);
+ConfigureSecurityAndRouting(app);
+ConfigureEndpointMappings(app);
+
+app.Run();
+
+// ==========================================================
+// 📦 GROUPED ACTIVITIES: SERVICE CONFIGURATION FUNCTIONS
+// ==========================================================
+
+// Inside Program.cs
+
+void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
 {
-    app.MapOpenApi();
-    app.UseSwaggerUI(options =>
+    var connectionString = b.Configuration.GetConnectionString("DefaultConnection")
+                           ?? throw new Exception("Missing connection string");
+
+    b.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlServer(connectionString));
+
+    // 1. ✨ THE BUG FIX: Register the underlying cookie authentication engine required for Sign-In operations
+    b.Services.AddAuthentication(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "v1");
+        options.DefaultScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+    })
+    .AddIdentityCookies(); // 👈 This explicitly sets up "Identity.Application" cookies!
+
+    // 2. Registers your identity core system and custom providers
+    b.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.Stores.MaxLengthForKeys = 256;
+
+        // Ingest and explicitly map the custom email token provider to the pipeline dictionary
+        options.Tokens.ProviderMap["CustomEmailProvider"] =
+            new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+    // Wire up MediatR for CQRS command architectural tracking patterns
+    b.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
+}
+
+
+void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
+{
+    b.Services.AddScoped<IPasskeyService, PasskeyService>();
+    b.Services.AddFido2(options =>
+    {
+        options.ServerDomain = b.Configuration["Fido2:ServerDomain"] ?? "localhost";
+        options.ServerName = b.Configuration["Fido2:ServerName"] ?? "TwoFactorAuth";
+        options.Origins = b.Configuration.GetSection("Fido2:Origins").Get<HashSet<string>>() ?? [];
+        options.TimestampDriftTolerance = b.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
     });
 }
 
-app.UseHttpsRedirection();
-app.UseStaticFiles(); // Served early to prevent file loop blocks
-app.UseRouting();
+void ConfigureEmailMessagingPipeline(WebApplicationBuilder b)
+{
+    // Bind appsettings.json dictionary attributes straight to your SmtpSettings wrapper
+    b.Services.Configure<SmtpSettings>(b.Configuration.GetSection("SmtpSettings"));
 
-app.UseSession();
-app.UseAntiforgery(); // Placed securely between routing and auth maps
+    // Scoped Lambda Factory registering your concrete AWS SES delivery handler
+    b.Services.AddScoped<IEmailService>(serviceProvider =>
+    {
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+        var smtpSettings = serviceProvider.GetRequiredService<IOptions<SmtpSettings>>().Value;
 
-app.UseAuthentication();
-app.UseAuthorization();
+        string sesHost = configuration["SES_SMTP_host"] ?? "://amazonaws.com";
+        string sesUsername = smtpSettings.UserName;
+        string sesPassword = smtpSettings.Password;
 
-// Map UI Components
-app.MapRazorComponents<App>()
-   .AddInteractiveServerRenderMode();
+        return new SesEmailService(
+            host: sesHost,
+            port: 587,
+            username: sesUsername,
+            password: sesPassword
+        );
+    });
+}
 
-app.MapControllers();
+void ConfigureStateAndHttpInfrastructure(WebApplicationBuilder b)
+{
+    b.Services.AddDistributedMemoryCache();
+    b.Services.AddSession();
+    b.Services.AddHttpContextAccessor();
 
-app.MapAuthEndpoints();
-app.MapPasskeyEndpoints();
+    b.Services.AddScoped(sp => new HttpClient
+    {
+        BaseAddress = new Uri("https://localhost:7272/")
+    });
+}
 
-app.Run();
+void ConfigureBlazorAndControllers(WebApplicationBuilder b)
+{
+    b.Services.AddRazorComponents()
+        .AddInteractiveServerComponents();
+
+    b.Services.AddCascadingAuthenticationState();
+    b.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
+
+    b.Services.AddOpenApi();
+    b.Services.AddEndpointsApiExplorer();
+    b.Services.AddSwaggerGen();
+    b.Services.AddControllers();
+}
+
+// ==========================================================
+// 📦 GROUPED ACTIVITIES: MIDDLEWARE ROUTING FUNCTIONS
+// ==========================================================
+
+void ConfigureDevelopmentTools(WebApplication appInstance)
+{
+    if (appInstance.Environment.IsDevelopment())
+    {
+        appInstance.MapOpenApi();
+        appInstance.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint("/openapi/v1.json", "v1");
+        });
+    }
+}
+
+void ConfigureSecurityAndRouting(WebApplication appInstance)
+{
+    appInstance.UseHttpsRedirection();
+    appInstance.UseStaticFiles(); // Served early to prevent file loop blocks
+    appInstance.UseRouting();
+
+    appInstance.UseSession();
+    appInstance.UseAntiforgery(); // Placed securely between routing and auth maps
+
+    appInstance.UseAuthentication();
+    appInstance.UseAuthorization();
+}
+
+void ConfigureEndpointMappings(WebApplication appInstance)
+{
+    // Render UI Components
+    appInstance.MapRazorComponents<App>()
+       .AddInteractiveServerRenderMode();
+
+    appInstance.MapControllers();
+
+    // Custom Extracted Minimal Endpoints
+    appInstance.MapAuthEndpoints();
+    appInstance.MapPasskeyEndpoints();
+}
