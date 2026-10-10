@@ -7,7 +7,14 @@
             <div>
                 <a href="/" class="fw-bold text-decoration-none me-3">🏠 Dashboard</a>
                 <a href="/manage-passkeys" class="text-decoration-none me-3">🔑 Passkeys</a>
-                <a href="/setup-2fa" class="text-decoration-none">🔒 Setup 2FA</a>
+                <a href="/setup-2fa" class="text-decoration-none me-3">🔒 Setup 2FA</a>
+                
+                @* ✨ ADDED: Securely scoped menu item to display users *@
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="/admin/users" class="text-decoration-none text-primary">👥 Users</a>
+                    </Authorized>
+                </AuthorizeView>
             </div>
             <div>
                 <AuthorizeView>

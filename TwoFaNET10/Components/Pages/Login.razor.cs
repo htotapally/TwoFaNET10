@@ -91,31 +91,13 @@ public partial class Login : ComponentBase
 
                 // ✨ GENERATE VIA INJECTED KEY: Use your specific registration string name
                 string emailToken = await UserManager.GenerateTwoFactorTokenAsync(targetUser, "CustomEmailProvider");
-
-                // Deliver the token via your email service layout
-                string emailBody = $"<h3>Verification Code</h3><p>Your security layout pin code is: <b>{emailToken}</b></p>";
-                var message = new MailMessage
-                {
-                    From = new MailAddress("htotapally@interraservices.com"),
-                    Subject = "Security Login Code",
-                    Body = emailBody,
-                    IsBodyHtml = true
-                };
-
-                message.To.Add("htotapally@yahoo.com");
-
                 ResultClass = "alert-info";
                 ResultMessage = "A fresh 6-digit pin was dispatched to your email profile box!";
-
-                // Inside TwoFaNET10\Components\Pages\Login.razor.cs
 
                 // ❌ CHANGE THIS BROKEN LINE:
                 // await EmailService.SendEmailAsync(message, "://amazonaws.com");
 
-                // 🌟 TO THIS CORRECT AWS HOST STRING:
-                await EmailService.SendEmailAsync(message, "email-smtp.us-east-1.amazonaws.com");
-
-
+                await EmailService.SendEmailAsync(emailToken, targetUser.Email);
                 StateHasChanged();
                 return;
             }

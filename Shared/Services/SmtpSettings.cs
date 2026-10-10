@@ -1,12 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace TwoFaNET10.Shared.Models;
 
-namespace Shared.Services
+public record SmtpSettings(
+    string UserName,
+    string Password,
+    string Host,
+    int Port,
+    bool EnableSSL,
+    string From
+)
 {
-    public class SmtpSettings
+    public SmtpSettings() : this(string.Empty, string.Empty, string.Empty, 587, true, string.Empty)
     {
-        public string UserName { get; set; }
-        public string Password { get; set; }
     }
 }
