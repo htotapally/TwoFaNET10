@@ -1,42 +1,104 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 
 <div class="page">
     <main>
-        <!-- 🏠 MIGRATED NAVIGATION MENU SECTION -->
         <div class="top-row px-4 bg-light border-bottom d-flex justify-content-between align-items-center py-2">
             <div>
-                <a href="/" class="fw-bold text-decoration-none me-3">🏠 Dashboard</a>
-                <a href="/manage-passkeys" class="text-decoration-none me-3">🔑 Passkeys</a>
-                <a href="/setup-2fa" class="text-decoration-none me-3">🔒 Setup 2FA</a>
-                
-                @* ✨ ADDED: Securely scoped menu item to display users *@
-                <AuthorizeView>
-                    <Authorized>
-                        <a href="/admin/users" class="text-decoration-none text-primary">👥 Users</a>
-                    </Authorized>
-                </AuthorizeView>
+                @if (IsAuthenticated)
+                {
+                    <AuthorizeView>
+                        <Authorized>
+                            <a href="/admin/users" class="text-decoration-none text-primary fw-bold">👥 Users</a>
+                        </Authorized>
+                    </AuthorizeView>
+                }
+                else
+                {
+                    <!-- Fictitious Security Pipeline Status Banner for signed-out guests -->
+                    <div class="d-flex align-items-center text-secondary small fw-semibold">
+                        <span class="spinner-grow spinner-grow-sm text-success me-2" role="status" style="animation-duration: 1.5s;"></span>
+                        <span class="text-uppercase tracking-wider font-monospace" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                            🛡️ Core Engine: Secure Shield Node Active | System Status: Optimal
+                        </span>
+                    </div>
+                }
             </div>
-            <div>
-                <AuthorizeView>
-                    <Authorized>
-                        <span class="text-muted small me-3">Logged in</span>
-                        <a href="/logout" class="btn btn-sm btn-outline-danger px-3">Sign Out</a>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a href="/register" class="me-3 text-decoration-none">Register</a>
-                        <a href="/login" class="btn btn-sm btn-primary px-3">Login</a>
-                    </NotAuthorized>
-                </AuthorizeView>
+            <div class="d-flex align-items-center">
+                @if (IsAuthenticated)
+                {
+                    <a href="/" class="text-decoration-none text-dark me-4 align-baseline">🏠 Dashboard</a>
+
+                    <!-- Consolidated User Profile & Nested Submenu Dropdown -->
+                    <div class="dropdown d-inline-block">
+                        <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary position-relative" 
+                                type="button" 
+                                id="userProfileDropdown" 
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false"
+                                title="Account Options"
+                                style="font-size: 1.25rem; transition: transform 0.2s;"
+                                onmouseover="this.style.transform='scale(1.15)'"
+                                onmouseout="this.style.transform='scale(1)'">
+                            👤
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
+                            <!-- Header tracking the active session address info -->
+                            <li class="px-3 py-2 border-bottom bg-light mb-1">
+                                <div class="text-muted" style="font-size: 0.75rem; text-uppercase: uppercase; letter-spacing: 0.5px;">Logged in as</div>
+                                <div class="text-dark fw-bold small text-truncate">@UserName</div>
+                            </li>
+                            
+                            <!-- ⚙️ Main Settings Label Acting as the Submenu Header -->
+                            <li>
+                                <div class="px-3 pt-2 pb-1 text-uppercase tracking-wider font-monospace text-muted fw-bold" style="font-size: 0.75rem;">
+                                    ⚙️ Settings
+                                </div>
+                            </li>
+                            
+                            <!-- 🔑 Passkeys (Indented Submenu Item) -->
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary" href="/manage-passkeys">
+                                    <span class="me-2" style="font-size: 0.9rem;">┕ 🔑</span> Passkeys
+                                </a>
+                            </li>
+                            
+                            <!-- 🔒 Setup 2FA (Indented Submenu Item) -->
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center small py-2 ps-4 text-secondary border-bottom pb-3 mb-2" href="/setup-2fa">
+                                    <span class="me-2" style="font-size: 0.9rem;">┕ 🔒</span> Setup 2FA
+                                </a>
+                            </li>
+                            
+                            <!-- Consolidated Sign Out Option with your 3D half-opened door icon -->
+                            <li>
+                                <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold" href="/logout">
+                                    <span>Sign Out</span>
+                                    <span style="width: 18px; height: 18px; display: inline-block;">
+                                        <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 100%; height: 100%;">
+                                            <path d="M19 21H3V3h16" />
+                                            <path d="M3 3l11 2v14l-11 2V3z" fill="rgba(220, 53, 69, 0.05)" />
+                                            <circle cx="11" cy="12" r="0.5" fill="currentColor" />
+                                            <polyline points="18 15 21 12 18 9" />
+                                            <line x1="10" y1="12" x2="21" y2="12" stroke-dasharray="1 1" />
+                                        </svg>
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    @* Left empty intentionally per layout de-clutter requirements *@
+                }
             </div>
         </div>
 
-        <!-- 🔄 MIGRATED CONTAINER PANEL FROM YOUR MVC FILE -->
-        <!-- Preserves your fluid layout adjustments and margin constraints -->
         <div class="container-fluid body-content" style="margin-top: 15px !important; padding-left: 10px; padding-right: 10px;">
-            @Body @* This behaves exactly like your old @RenderBody() engine! *@
+            @Body
         </div>
 
-        <!-- 📝 MIGRATED FOOTER SECTION -->
         <footer class="border-top footer text-muted mt-5 py-3 bg-light text-center">
             <div class="container">
                 &copy; @DateTime.Now.Year - TwoFactorAuthNet10 Secure Cloud Storage Pipeline
@@ -44,3 +106,23 @@
         </footer>
     </main>
 </div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private bool IsAuthenticated { get; set; }
+    private string UserName { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            var user = authState.User;
+
+            IsAuthenticated = user.Identity?.IsAuthenticated ?? false;
+            UserName = user.Identity?.Name ?? string.Empty;
+        }
+    }
+}
