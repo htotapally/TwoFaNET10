@@ -1,12 +1,6 @@
 ﻿@page "/logout"
-@* 1. 🌟 REMOVE THIS LINE ENTIRELY if it exists at the top: *@
-@* @rendermode InteractiveServer *@
+@namespace TwoFaNET10.Components.Pages
 
-@using Microsoft.AspNetCore.Identity
-@using TwoFaNET10.Models
-@inject SignInManager<ApplicationUser> SignInManager
-
-@* 2. Use a native HTML meta refresh to safely redirect the user window to login *@
 <PageTitle>Signing Out...</PageTitle>
 <HeadContent>
     <meta http-equiv="refresh" content="0; url=/login" />
@@ -19,13 +13,3 @@
         <p class="text-muted small">Please wait while your secure session tokens are cleared.</p>
     </div>
 </div>
-
-@code {
-    protected override void OnInitialized()
-    {
-        // 3. Clear cookies synchronously during the initial HTTP request pipeline pass
-        Task.Run(async () => await SignInManager.SignOutAsync()).GetAwaiter().GetResult();
-
-        // No NavigationManager or JavaScript injections used here!
-    }
-}

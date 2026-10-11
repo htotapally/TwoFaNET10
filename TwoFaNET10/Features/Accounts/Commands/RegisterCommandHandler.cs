@@ -1,6 +1,9 @@
 ﻿using MediatR;
+
 using Microsoft.AspNetCore.Identity;
-using TwoFaNET10.Models;
+
+using Shared.Models;
+
 using TwoFaNET10.Models.Dtos;
 
 namespace TwoFaNET10.Features.Accounts.Commands;

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using TwoFaNET10.Models;
+
+using Shared.Models;
 
 namespace TwoFaNET10.Extensions;
 
@@ -107,5 +108,5 @@ public static class AuthEndpoints
 
         return app;
     }
-    
+
 }

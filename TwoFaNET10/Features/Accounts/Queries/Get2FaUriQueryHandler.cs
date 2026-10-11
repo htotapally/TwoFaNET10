@@ -1,6 +1,8 @@
 ﻿using MediatR;
+
 using Microsoft.AspNetCore.Identity;
-using TwoFaNET10.Models;
+
+using Shared.Models;
 
 namespace TwoFaNET10.Features.Accounts.Queries;
 

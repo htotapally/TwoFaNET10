@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using TwoFaNET10.Models;
+
+using Shared.Models;
 
 namespace TwoFaNET10.Data;
 

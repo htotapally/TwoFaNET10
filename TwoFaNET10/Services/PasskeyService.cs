@@ -1,10 +1,13 @@
 ﻿using System.Text;
+
 using Fido2NetLib;
 using Fido2NetLib.Objects;
-using Microsoft.EntityFrameworkCore;
-using TwoFaNET10.Data;
-using TwoFaNET10.Models;
 
+using Microsoft.EntityFrameworkCore;
+
+using Shared.Models;
+
+using TwoFaNET10.Data;
 namespace TwoFaNET10.Services;
 
 public class PasskeyService(
@@ -14,7 +17,9 @@ public class PasskeyService(
     ILogger<PasskeyService> logger) : IPasskeyService
 {
     private const string AttestationKey = "fido2.attestationOptions";
+
     private const string AssertionKey = "fido2.assertionOptions";
+
     public async Task<CredentialCreateOptions> GetAttestationOptionsAsync(ApplicationUser user)
     {
         var existingCredentials = await db.StoredCredentials
@@ -52,7 +57,7 @@ public class PasskeyService(
 
         return options;
     }
-    
+
     public async Task<(bool Success, string Error)> MakeCredentialAsync(
         AuthenticatorAttestationRawResponse attestationResponse,
         ApplicationUser user,
@@ -108,7 +113,7 @@ public class PasskeyService(
             return (false, ex.Message);
         }
     }
-    
+
     public async Task<AssertionOptions> GetAssertionOptionsAsync(string? username)
     {
         var allowedCredentials = new List<PublicKeyCredentialDescriptor>();
@@ -137,7 +142,7 @@ public class PasskeyService(
         Session.SetString(AssertionKey, options.ToJson());
         return options;
     }
-    
+
     public async Task<(bool Success, string UserId, string Error)> MakeAssertionAsync(
         AuthenticatorAssertionRawResponse assertionResponse)
     {
@@ -181,7 +186,7 @@ public class PasskeyService(
             return (false, string.Empty, ex.Message);
         }
     }
-    
+
     /*
     public async Task<List<StoredCredential>> GetUserCredentialsAsync(string userId) =>
         await db.StoredCredentials

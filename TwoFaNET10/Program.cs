@@ -2,14 +2,15 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+using Shared.Models;
+using Shared.Services;
+
 using TwoFaNET10.Components.Pages;
 using TwoFaNET10.Data;
-using TwoFaNET10.Models;
-using TwoFaNET10.Services;
 using TwoFaNET10.Extensions;
-using Shared.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
+using TwoFaNET10.Services;
 using TwoFaNET10.Shared.Models;
 
 var builder = WebApplication.CreateBuilder(args);
