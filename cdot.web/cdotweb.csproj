@@ -32,14 +32,7 @@
 		<!-- Gives your Razor views native access to Web SDK classes like UserManager -->
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
-
-	<ItemGroup>
-		<!-- This forces the C# compiler to merge your code-behind logic directly into your Razor view -->
-		<Compile Update="Components\Pages\Register.razor.cs">
-			<DependentUpon>Register.razor</DependentUpon>
-		</Compile>
-	</ItemGroup>
-
+	
 	<ItemGroup>
       <ProjectReference Include="..\Shared\Shared.csproj" />
     </ItemGroup>

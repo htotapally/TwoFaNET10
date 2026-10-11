@@ -1,9 +1,6 @@
 ﻿@page "/admin/users"
-@using MediatR
-@using TwoFaNET10.Features.Accounts.Queries
-@using Shared.Models
-@inject IMediator Mediator
-@attribute [Microsoft.AspNetCore.Authorization.Authorize] 
+@namespace cdotweb.Components.Pages.admin
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 <h3 class="mb-4">👥 Registered Accounts</h3>
 
@@ -38,14 +35,4 @@ else
             }
         </tbody>
     </table>
-}
-
-@code {
-    private List<UserDto>? Users;
-
-    protected override async Task OnInitializedAsync()
-    {
-        // Talks directly to the database via MediatR without hitting network sockets
-        Users = await Mediator.Send(new GetUsersQuery());
-    }
 }

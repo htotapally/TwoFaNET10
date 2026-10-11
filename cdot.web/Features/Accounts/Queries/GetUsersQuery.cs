@@ -1,7 +1,10 @@
 ﻿using MediatR;
+
 using Microsoft.EntityFrameworkCore;
+
+using Shared.Models;
+
 using TwoFaNET10.Data;
-using TwoFaNET10.Shared.Models;
 
 namespace TwoFaNET10.Features.Accounts.Queries;
 
