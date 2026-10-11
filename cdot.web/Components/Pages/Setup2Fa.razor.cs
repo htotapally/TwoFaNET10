@@ -9,7 +9,7 @@ using QRCoder;
 
 using Shared.Models;
 
-namespace TwoFaNET10.Components.Pages
+namespace cdotweb.Components.Pages
 {
     public partial class Setup2Fa : ComponentBase
     {

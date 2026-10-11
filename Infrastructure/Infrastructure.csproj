@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<!-- 📦 Keep your packages here -->
+	<ItemGroup>
+
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
+
+		<PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.12" />
+		<PackageReference Include="Microsoft.Extensions.Options" Version="10.0.12" />
+	</ItemGroup>
+
+	<!-- 🔒 Add this to lock the global using -->
+	<ItemGroup>
+		<Using Include="Microsoft.Extensions.Options" />
+		<Using Include="Microsoft.AspNetCore.Identity" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\CdotOrData\CdotOrData.csproj" />
+	</ItemGroup>
+
+</Project>
