@@ -47,8 +47,14 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     var connectionString = b.Configuration.GetConnectionString("DefaultConnection")
                            ?? throw new Exception("Missing connection string");
 
+    var imirsConnectionString = b.Configuration.GetConnectionString("ImirsReadConnection")
+                          ?? throw new Exception("Missing IMIRS read connection string");
+
     b.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(connectionString));
+
+    b.Services.AddDbContext<ImirsDbContext>(options =>
+            options.UseSqlServer(imirsConnectionString));
 
     // 1. ✨ THE BUG FIX: Register the underlying cookie authentication engine required for Sign-In operations
     b.Services.AddAuthentication(options =>
@@ -178,11 +184,9 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapRazorComponents<App>()
        .AddInteractiveServerRenderMode();
 
-    // ✨ ADDED: Modern Minimal API Grouped Endpoint Mapping
     appInstance.MapAccountEndpoints();
-
-    // Custom Extracted Minimal Endpoints
     appInstance.MapAuthEndpoints();
     appInstance.MapPasskeyEndpoints();
+    appInstance.MapTimeEntryEndpoints();
 }
 
