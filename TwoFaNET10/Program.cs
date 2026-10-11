@@ -187,6 +187,5 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapAccountEndpoints();
     appInstance.MapAuthEndpoints();
     appInstance.MapPasskeyEndpoints();
-    appInstance.MapTimeEntryEndpoints();
 }
 
