@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using TwoFaNET10.Models;
+
+using Shared.Models;
+
 using TwoFaNET10.Services;
 
 namespace TwoFaNET10.Extensions;

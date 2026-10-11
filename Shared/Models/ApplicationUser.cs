@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿namespace Shared.Models;
 
-namespace TwoFaNET10.Models;
+using Microsoft.AspNetCore.Identity;
+
 public class ApplicationUser : IdentityUser
 {
     public string? FirstName { get; set; }

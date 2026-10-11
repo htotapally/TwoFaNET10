@@ -1,11 +1,12 @@
 ﻿using Fido2NetLib;
-using TwoFaNET10.Models;
+
+using Shared.Models;
 
 namespace TwoFaNET10.Services;
 
 public interface IPasskeyService
 {
-    
+
     Task<CredentialCreateOptions> GetAttestationOptionsAsync(ApplicationUser user);
 
     Task<(bool Success, string Error)> MakeCredentialAsync(

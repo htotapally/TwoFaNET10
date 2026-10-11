@@ -1,11 +1,11 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace TwoFaNET10.Models;
+namespace Shared.Models;
 
 public class StoredCredential
 {
-    
+
     public int Id { get; set; }
 
     [Required]
