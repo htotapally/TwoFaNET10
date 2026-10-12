@@ -4,10 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    
+
     <!-- 🔄 LOCAL STYLE MIGRATION (No CDNs) -->
-    <link rel="stylesheet" href="css/bootstrap/css/bootstrap.min.css" /> <!-- ⬅️ Aligned to local folder output path -->
+    <link rel="stylesheet" href="css/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="js/jqueryui/themes/base/jquery-ui.min.css" />
+
+    <!-- ➕ ADD THESE TWO LINES TO LOAD YOUR NEW CSS ENGINE -->
+    <link rel="stylesheet" href="css/site.css" />
+    <link rel="stylesheet" href="cdot.web.styles.css" />
+
     <HeadOutlet />
 </head>
 <body>
