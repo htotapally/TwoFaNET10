@@ -18,30 +18,30 @@ namespace CdotOrData.Entities
         [Required]
         [StringLength(450)]
         [Column("UserId")]
-        public string UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         [Required]
         [StringLength(150)]
         [Column("ProjectId")]
-        public string ProjectId { get; set; }
+        public string ProjectId { get; set; } = string.Empty;
 
-        [Required]
+        // 👇 CHANGE TO NULLABLE: Just in case there is bad data in the DB
         [StringLength(150)]
         [Column("Section")]
-        public string Section { get; set; }
+        public string? Section { get; set; }
 
-        [Required]
+        // 👇 CHANGE TO NULLABLE: Just in case there is bad data in the DB
         [StringLength(150)]
         [Column("Task")]
-        public string Task { get; set; }
+        public string? Task { get; set; }
 
         [StringLength(50)]
         [Column("Subtask")]
-        public string Subtask { get; set; }
+        public string? Subtask { get; set; }
 
         [StringLength(100)]
         [Column("VehicleUse")]
-        public string VehicleUse { get; set; }
+        public string? VehicleUse { get; set; }
 
         [Required]
         [Range(0.00, 24.00, ErrorMessage = "Hours worked must be between 0 and 24.")]
@@ -55,7 +55,7 @@ namespace CdotOrData.Entities
 
         [StringLength(100)]
         [Column("Comments")]
-        public string Comments { get; set; }
+        public string? Comments { get; set; }
 
         [Required]
         [Column("DateTimeEntered")]
@@ -69,14 +69,14 @@ namespace CdotOrData.Entities
 
         [StringLength(20)]
         [Column("ApprovedBy")]
-        public string ApprovedBy { get; set; }
+        public string? ApprovedBy { get; set; }
 
         [StringLength(100)]
         [Column("AdminComments")]
-        public string AdminComments { get; set; }
+        public string? AdminComments { get; set; }
 
         [StringLength(10)]
         [Column("Status")]
-        public string Status { get; set; }
+        public string? Status { get; set; }
     }
 }

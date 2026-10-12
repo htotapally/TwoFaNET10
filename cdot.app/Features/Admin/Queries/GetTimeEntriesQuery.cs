@@ -4,7 +4,7 @@ using MediatR;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace TwoFaNET10.Features.Admin.Queries;
+namespace cdotapp.Features.Admin.Queries;
 
 public record GetTimeEntriesQuery : IRequest<List<TimeEntryDto>>;
 
@@ -25,8 +25,9 @@ public record TimeEntryDto(
     DateTime? DateApproved,
     string? ApprovedBy,
     string? AdminComments,
-    string Status
+    string? Status           // 👈 FIX: Changed from string to string?
 );
+
 
 
 public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<GetTimeEntriesQuery, List<TimeEntryDto>>
@@ -53,7 +54,7 @@ public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<Get
                 t.DateApproved,
                 t.ApprovedBy,
                 t.AdminComments,
-                t.Status
+                t.Status // 👈 This will now map cleanly without throwing SqlNullValueException
             ))
             .ToListAsync(cancellationToken);
     }
