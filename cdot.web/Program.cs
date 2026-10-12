@@ -1,5 +1,7 @@
 using cdotweb.Components.Pages;
 
+using Infrastructure.Data;
+
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
@@ -9,7 +11,6 @@ using Microsoft.Extensions.Options;
 using Shared.Models;
 using Shared.Services;
 
-using TwoFaNET10.Data;
 using TwoFaNET10.Extensions;
 using TwoFaNET10.Services;
 using TwoFaNET10.Shared.Models;
