@@ -1,11 +1,11 @@
 using cdotweb.Components.Pages;
 
+using Infrastructure;
 using Infrastructure.Data;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Shared.Models;
@@ -47,25 +47,14 @@ app.Run();
 
 void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
 {
-    var connectionString = b.Configuration.GetConnectionString("DefaultConnection")
-                           ?? throw new Exception("Missing connection string");
+    b.Services.AddInfrastructureServices(builder.Configuration);
 
-    var imirsConnectionString = b.Configuration.GetConnectionString("ImirsReadConnection")
-                          ?? throw new Exception("Missing IMIRS read connection string");
-
-    b.Services.AddDbContext<ApplicationDbContext>(options =>
-        options.UseSqlServer(connectionString));
-
-    b.Services.AddDbContext<ImirsDbContext>(options =>
-            options.UseSqlServer(imirsConnectionString));
-
-    // 1. ✨ THE BUG FIX: Register the underlying cookie authentication engine required for Sign-In operations
     b.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
-    .AddIdentityCookies(); // 👈 This explicitly sets up "Identity.Application" cookies!
+    .AddIdentityCookies();
 
     // 2. Registers your identity core system and custom providers
     b.Services.AddIdentityCore<ApplicationUser>(options =>
