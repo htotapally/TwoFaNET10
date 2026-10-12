@@ -17,7 +17,7 @@ namespace Infrastructure.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<TimeEntry>().ToTable("TimeEntries");
-            modelBuilder.Entity<Company>().ToTable("Company");
+            modelBuilder.Entity<Company>().ToTable("Companies");
             modelBuilder.Entity<ApplicationUser>().ToTable("ApplicationUsers");
         }
     }

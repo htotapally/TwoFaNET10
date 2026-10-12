@@ -1,0 +1,102 @@
+﻿@page "/admin/companies"
+@using MediatR
+@using Shared.Models
+@using cdotapp.Features.Companies.Queries
+@using cdotapp.Features.Companies.Commands
+@inject ISender Mediator
+
+<div class="cdot-card">
+    <div class="cdot-card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <span class="fs-5">📊</span>
+            <h5 class="cdot-header-title">CDOT - Company Management</h5>
+        </div>
+        <span class="badge bg-secondary text-white rounded-2 px-2 py-1" style="font-size: 0.7rem;">Read-Write Mode</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover cdot-table mb-0">
+            <thead>
+                <tr class="bg-primary text-white">
+                    <th scope="col" class="px-4" style="width: 15%;">Id</th>
+                    <th scope="col" style="width: 55%;">Company Name</th>
+                    <th scope="col" style="width: 10%;">Multiplier</th>
+                    <th scope="col" class="text-end px-4" style="width: 20%;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (companies != null)
+                {
+                    @foreach (var company in companies)
+                    {
+                        <tr>
+                            <td class="px-4 cdot-id-token">#@company.CompanyId</td>
+                            <td>
+                                @if (editingId == company.CompanyId)
+                                {
+                                    <input class="form-control form-control-sm" style="max-width: 300px;" @bind="editingName" />
+                                }
+                                else
+                                {
+                                    <strong>@company.CompanyName</strong>
+                                }
+                            </td>
+                            <td class="text-end px-4">
+                                @if (editingId == company.CompanyId)
+                                {
+                                    <button class="btn btn-success btn-sm rounded-pill px-3 me-1" @onclick="SaveChanges">Save</button>
+                                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" @onclick="CancelEdit">Cancel</button>
+                                }
+                                else
+                                {
+                                    <button class="cdot-pill-btn" @onclick="() => StartEdit(company)">Edit</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private IEnumerable<CompanyDto>? companies;
+    private int? editingId;
+    private string editingName = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCompanies();
+    }
+
+    private async Task LoadCompanies()
+    {
+        companies = await Mediator.Send(new GetAllCompaniesQuery());
+    }
+
+    private void StartEdit(CompanyDto company)
+    {
+        editingId = company.CompanyId;
+        editingName = company.CompanyName;
+    }
+
+    private void CancelEdit()
+    {
+        editingId = null;
+        editingName = string.Empty;
+    }
+
+    private async Task SaveChanges()
+    {
+        if (editingId.HasValue && !string.IsNullOrWhiteSpace(editingName))
+        {
+            var success = await Mediator.Send(new UpdateCompanyCommand(editingId.Value, editingName));
+            if (success)
+            {
+                editingId = null;
+                await LoadCompanies();
+            }
+        }
+    }
+}
