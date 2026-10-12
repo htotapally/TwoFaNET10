@@ -25,7 +25,7 @@ public record TimeEntryDto(
     DateTime? DateApproved,
     string? ApprovedBy,
     string? AdminComments,
-    string? Status           // 👈 FIX: Changed from string to string?
+    string? Status
 );
 
 
@@ -54,7 +54,7 @@ public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<Get
                 t.DateApproved,
                 t.ApprovedBy,
                 t.AdminComments,
-                t.Status // 👈 This will now map cleanly without throwing SqlNullValueException
+                t.Status
             ))
             .ToListAsync(cancellationToken);
     }

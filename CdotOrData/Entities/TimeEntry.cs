@@ -25,12 +25,10 @@ namespace CdotOrData.Entities
         [Column("ProjectId")]
         public string ProjectId { get; set; } = string.Empty;
 
-        // 👇 CHANGE TO NULLABLE: Just in case there is bad data in the DB
         [StringLength(150)]
         [Column("Section")]
         public string? Section { get; set; }
 
-        // 👇 CHANGE TO NULLABLE: Just in case there is bad data in the DB
         [StringLength(150)]
         [Column("Task")]
         public string? Task { get; set; }
