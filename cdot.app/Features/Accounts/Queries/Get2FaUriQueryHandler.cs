@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 using Shared.Models;
 
-namespace TwoFaNET10.Features.Accounts.Queries;
+namespace cdotapp.Features.Accounts.Queries;
 
 public class Get2FaUriQueryHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<Get2FaUriQuery, TwoFactorUriResultDto>

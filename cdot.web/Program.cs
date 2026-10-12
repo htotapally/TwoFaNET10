@@ -1,3 +1,5 @@
+using cdotapp.Features.Accounts.Queries;
+
 using cdotweb.Components.Pages;
 
 using Infrastructure;
@@ -69,8 +71,12 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
-    // Wire up MediatR for CQRS command architectural tracking patterns
-    b.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
+    // Wire up MediatR to scan both the Blazor and Application assemblies
+    b.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
+        typeof(Program).Assembly,
+        typeof(GetUsersQuery).Assembly
+    ));
+
 }
 
 
