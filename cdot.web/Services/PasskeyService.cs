@@ -3,11 +3,11 @@
 using Fido2NetLib;
 using Fido2NetLib.Objects;
 
+using Infrastructure.Data;
+
 using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-
-using TwoFaNET10.Data;
 namespace TwoFaNET10.Services;
 
 public class PasskeyService(

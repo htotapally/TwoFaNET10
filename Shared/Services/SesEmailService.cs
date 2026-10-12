@@ -1,21 +1,5 @@
-﻿using Shared.Services;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Net;
+﻿using System.Net;
 using System.Net.Mail;
-using System.Text;
-using System;
-using System.Configuration;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.Mail;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Web;
-using Microsoft.AspNetCore.Hosting;
 
 
 namespace Shared.Services
@@ -30,9 +14,9 @@ namespace Shared.Services
         private readonly string _host;
 
         private readonly int _port;
-        
+
         private readonly string _username;
-        
+
         private readonly string _password;
 
         private readonly string _from;
@@ -65,7 +49,7 @@ namespace Shared.Services
                 client.Credentials = new NetworkCredential(_username, _password);
                 client.EnableSsl = true;
 
-                await client.SendMailAsync(mailMessage);
+                // await client.SendMailAsync(mailMessage);
             }
         }
 

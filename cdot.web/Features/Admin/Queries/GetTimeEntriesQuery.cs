@@ -1,6 +1,8 @@
-﻿using MediatR;
+﻿using Infrastructure.Data;
+
+using MediatR;
+
 using Microsoft.EntityFrameworkCore;
-using TwoFaNET10.Data;
 
 namespace TwoFaNET10.Features.Admin.Queries;
 
@@ -32,7 +34,7 @@ public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<Get
     public async Task<List<TimeEntryDto>> Handle(GetTimeEntriesQuery request, CancellationToken cancellationToken)
     {
         return await db.TimeEntries
-            .AsNoTracking() // ⚡ Critical performance optimization for read-only tracking
+            .AsNoTracking()
             .OrderByDescending(t => t.EntryDate)
             .Select(t => new TimeEntryDto(
                 t.TimeEntryId,

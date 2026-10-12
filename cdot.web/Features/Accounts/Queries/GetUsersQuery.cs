@@ -1,10 +1,10 @@
-﻿using MediatR;
+﻿using Infrastructure.Data;
+
+using MediatR;
 
 using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-
-using TwoFaNET10.Data;
 
 namespace TwoFaNET10.Features.Accounts.Queries;
 
@@ -18,7 +18,7 @@ public class GetUsersQueryHandler(ApplicationDbContext dbContext)
     public async Task<List<UserDto>> Handle(GetUsersQuery request, CancellationToken cancellationToken)
     {
         return await dbContext.Users
-            .AsNoTracking() // ⚡ Performance optimization for read-only tables
+            .AsNoTracking()
             .OrderByDescending(u => u.CreatedAt)
             .Select(u => new UserDto(
                 u.Id,
