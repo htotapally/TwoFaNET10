@@ -1,6 +1,6 @@
 ﻿using MediatR;
 
-namespace TwoFaNET10.Models.Dtos
+namespace cdotapp.Features.Accounts.Commands
 {
     // MediatR expects an IRequest wrapper defining what type of result it returns
     public record RegisterCommand(

@@ -1,12 +1,11 @@
 ﻿using MediatR;
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 using Shared.Models;
 
-using TwoFaNET10.Models.Dtos;
-
-namespace TwoFaNET10.Features.Accounts.Commands;
+namespace cdotapp.Features.Accounts.Commands;
 
 public class RegisterCommandHandler(
     UserManager<ApplicationUser> userManager,

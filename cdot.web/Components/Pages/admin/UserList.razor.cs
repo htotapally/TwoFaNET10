@@ -1,10 +1,10 @@
-﻿using MediatR;
+﻿using cdotapp.Features.Accounts.Queries;
+
+using MediatR;
 
 using Microsoft.AspNetCore.Components;
 
 using Shared.Models;
-
-using TwoFaNET10.Features.Accounts.Queries;
 
 namespace cdotweb.Components.Pages.admin
 {

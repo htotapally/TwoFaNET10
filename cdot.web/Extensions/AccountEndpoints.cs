@@ -1,9 +1,8 @@
-﻿using MediatR;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using TwoFaNET10.Features.Accounts.Commands;
-using TwoFaNET10.Features.Accounts.Queries;
+﻿using cdotapp.Features.Accounts.Commands;
+using cdotapp.Features.Accounts.Queries;
+
+using MediatR;
+
 using TwoFaNET10.Models.Dtos;
 
 namespace TwoFaNET10.Extensions;

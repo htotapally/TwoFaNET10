@@ -1,7 +1,8 @@
-﻿using MediatR;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 
-namespace TwoFaNET10.Features.Accounts.Queries;
+using MediatR;
+
+namespace cdotapp.Features.Accounts.Queries;
 
 public record Get2FaUriQuery(ClaimsPrincipal UserClaims) : IRequest<TwoFactorUriResultDto>;
 
