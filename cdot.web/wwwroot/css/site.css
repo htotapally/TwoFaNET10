@@ -1,4 +1,54 @@
-﻿/* --- CDOT Custom Component Design System --- */
+﻿/* =========================================================================
+   🏢 FICTIOUS - THEME ALIGNMENT CORRECTIONS
+   ========================================================================= */
+
+/* 1. Banner Styling Recovery */
+.top-brand-bar {
+    background-color: #002f6c; /* Rich corporate dark blue */
+    padding: 15px 20px;
+    margin-bottom: 0;
+    border-bottom: 3px solid #ffc72c; /* Gold accent line separator */
+    width: 100%;
+    text-align: center; /* 🎯 FIXED: Centers the layout content block inside the bar */
+}
+
+.top-brand-title {
+    color: #ffffff;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+    display: inline-block; /* Ensures text respects center boundaries perfectly */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* 2. Footer Layout Recovery */
+#footer, .footer-fixed-bottom {
+    background-color: #002f6c; /* 🎨 FIXED: Changed to match the rich corporate dark blue of the banner */
+    border-top: 3px solid #ffc72c; /* 🎨 FIXED: Replaced gray border with the matching gold accent line separator */
+    padding: 12px 20px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1030;
+    text-align: center; /* 🎯 FIXED: Centers the footer layout grid container */
+}
+
+.copyright-center {
+    color: #ffffff; /* 🎨 FIXED: Changed to crisp white text to guarantee readability on dark blue */
+    font-size: 0.85rem;
+    font-weight: 400;
+    display: inline-block;
+}
+
+/* 3. Main Content Spacing Wrapper */
+.body-content {
+    margin-bottom: 75px; /* Prevents the scrolling grid content from clipping beneath the fixed footer */
+}
+
+/* =========================================================================
+   📦 DASHBOARD AND COMPONENT GRID ELEMENTS
+   ========================================================================= */
 
 /* 1. Dashboard Layout Card Container */
 .cdot-card {

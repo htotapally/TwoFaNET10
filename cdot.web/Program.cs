@@ -100,6 +100,10 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
         // This ensures the open-generic pipeline intercepts every single request
         cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
     });
+
+    b.Services.Configure<Shared.Models.ApplicationUiSettings>(
+        b.Configuration.GetSection("ApplicationUiSettings")
+    );
 }
 
 void ConfigurePasskeyAuthentication(WebApplicationBuilder b)

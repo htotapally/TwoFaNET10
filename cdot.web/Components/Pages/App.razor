@@ -5,36 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
 
-    <!-- 🔄 LOCAL STYLE MIGRATION (No CDNs) -->
-    <link rel="stylesheet" href="css/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="js/jqueryui/themes/base/jquery-ui.min.css" />
+    <link rel="stylesheet" href="/css/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/js/jqueryui/themes/base/jquery-ui.min.css" />
 
-    <!-- ➕ ADD THESE TWO LINES TO LOAD YOUR NEW CSS ENGINE -->
-    <link rel="stylesheet" href="css/site.css" />
-    <link rel="stylesheet" href="cdot.web.styles.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/cdotweb.styles.css" />
 
     <HeadOutlet />
 </head>
 <body>
 
-    <CascadingAuthenticationState>
-        <Router AppAssembly="@typeof(Program).Assembly">
-            <Found Context="routeData">
-                <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-            </Found>
-            <NotFound>
-                <div class="container mt-5 text-center">
-                    <h3>⚠️ Route Mismatch</h3>
-                </div>
-            </NotFound>
-        </Router>
-    </CascadingAuthenticationState>
+    <Routes />
 
-    <script src="js/jquery/jquery.min.js"></script>
-    <script src="js/jqueryui/jquery-ui.min.js"></script> <!-- ⬅️ ADDED /dist/ TO MATCH LIBMAN'S OUTPUT STRUCTURE -->
-    <script src="css/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="js/passkeyInterop.js"></script>
-    <script src="_framework/blazor.web.js"></script>
+    <script src="/js/jquery/jquery.min.js"></script>
+    <script src="/js/jqueryui/jquery-ui.min.js"></script>
+    <script src="/css/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/passkeyInterop.js"></script>
+    <script src="/_framework/blazor.web.js"></script>
 
 </body>
 </html>
