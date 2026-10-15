@@ -1,9 +1,16 @@
+using cdotapp;
 using cdotapp.Features.Accounts.Queries;
 
+using cdotweb.Common.Security;
 using cdotweb.Components.Pages;
+using cdotweb.Endpoints;
+using cdotweb.Security;
+using cdotweb.Services;
 
 using Infrastructure;
 using Infrastructure.Data;
+
+using MediatR;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
@@ -28,6 +35,7 @@ ConfigurePasskeyAuthentication(builder);
 ConfigureEmailMessagingPipeline(builder);
 ConfigureStateAndHttpInfrastructure(builder);
 ConfigureBlazorAndControllers(builder);
+ConfigureAuthorizationPolicies(builder);
 
 var app = builder.Build();
 
@@ -45,40 +53,54 @@ app.Run();
 // 📦 GROUPED ACTIVITIES: SERVICE CONFIGURATION FUNCTIONS
 // ==========================================================
 
-// Inside Program.cs
-
 void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
 {
-    b.Services.AddInfrastructureServices(builder.Configuration);
+    b.Services.AddInfrastructureServices(b.Configuration); // FIX: Use parameter b instead of builder
 
     b.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
     })
-    .AddIdentityCookies();
+    .AddIdentityCookies(options =>
+    {
 
-    // 2. Registers your identity core system and custom providers
+        // 1. Change the main application fallback route
+        options.ApplicationCookie.Configure(cookieOptions =>
+        {
+            // Assuming your Blazor page is @page "/login", change this string to match!
+            cookieOptions.LoginPath = "/login";
+
+            // Fixes the same issue for access denied / forbidden steps
+            cookieOptions.AccessDeniedPath = "/access-denied";
+        });
+    });
+
     b.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.Stores.MaxLengthForKeys = 256;
-
-        // Ingest and explicitly map the custom email token provider to the pipeline dictionary
         options.Tokens.ProviderMap["CustomEmailProvider"] =
             new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddClaimsPrincipalFactory<UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
-    // Wire up MediatR to scan both the Blazor and Application assemblies
-    b.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(
-        typeof(Program).Assembly,
-        typeof(GetUsersQuery).Assembly
-    ));
+    b.Services.AddMediatR(cfg =>
+    {
+        // 1. Tell MediatR where to look for Handlers
+        cfg.RegisterServicesFromAssemblies(
+            typeof(Program).Assembly,
+            typeof(GetUsersQuery).Assembly
+        );
 
+        // 2. REGISTER THE BEHAVIOR AS AN INDEPENDENT LINE
+        // This ensures the open-generic pipeline intercepts every single request
+        cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+    });
 }
-
 
 void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
 {
@@ -94,13 +116,10 @@ void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
 
 void ConfigureEmailMessagingPipeline(WebApplicationBuilder b)
 {
-    // Bind appsettings.json dictionary attributes straight to your SmtpSettings wrapper
     b.Services.Configure<SmtpSettings>(b.Configuration.GetSection("SmtpSettings"));
 
-    // Scoped Lambda Factory registering your concrete AWS SES delivery handler
     b.Services.AddScoped<IEmailService>(serviceProvider =>
     {
-        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
         var smtpSettings = serviceProvider.GetRequiredService<IOptions<SmtpSettings>>().Value;
 
         string sesHost = smtpSettings.Host ?? "://amazonaws.com";
@@ -124,6 +143,7 @@ void ConfigureStateAndHttpInfrastructure(WebApplicationBuilder b)
     b.Services.AddDistributedMemoryCache();
     b.Services.AddSession();
     b.Services.AddHttpContextAccessor();
+    b.Services.AddScoped<ICurrentUserContext, CurrentUserContext>();
 
     b.Services.AddScoped(sp => new HttpClient
     {
@@ -145,6 +165,24 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
     b.Services.AddControllers();
 }
 
+void ConfigureAuthorizationPolicies(WebApplicationBuilder b)
+{
+    b.Configuration.AddJsonFile("authorizationpolicies.json", optional: false, reloadOnChange: true);
+    b.Services.AddDecoupledApplicationPolicies(b.Configuration);
+
+    // Load the dynamic navigation array structure
+    b.Configuration.AddJsonFile("navigationmenu.json", optional: false, reloadOnChange: true);
+
+    // FIX: Removed duplicate navigation service injection
+    b.Services.AddSingleton<NavigationService>();
+    b.Services.AddSingleton<AuthorizationMappingService>();
+
+    b.Services.AddRazorPages(options =>
+    {
+        options.Conventions.AddFolderApplicationModelConvention("/", model => { });
+    });
+}
+
 // ==========================================================
 // 📦 GROUPED ACTIVITIES: MIDDLEWARE ROUTING FUNCTIONS
 // ==========================================================
@@ -164,26 +202,38 @@ void ConfigureDevelopmentTools(WebApplication appInstance)
 void ConfigureSecurityAndRouting(WebApplication appInstance)
 {
     appInstance.UseHttpsRedirection();
-    appInstance.UseStaticFiles(); // Served early to prevent file loop blocks
+    appInstance.UseStaticFiles();
     appInstance.UseRouting();
 
     appInstance.UseSession();
-    appInstance.UseAntiforgery(); // Placed securely between routing and auth maps
+    appInstance.UseAntiforgery();
 
+    // Middleware ordering: Security gates MUST precede route matching execution loops
     appInstance.UseAuthentication();
     appInstance.UseAuthorization();
+
+    appInstance.UseMiddleware<CustomAuthorizationMiddleware>();
+
+    // FIX: appInstance.MapUserEndpoints() and the duplicate apiGroups have been completely removed from here!
 }
 
-// Inside Program.cs -> Near the very bottom
+
 
 void ConfigureEndpointMappings(WebApplication appInstance)
 {
-    // Render UI Components
+    var routeMapper = appInstance.Services.GetRequiredService<AuthorizationMappingService>();
+
+    // 1. Render UI Blazor Components safely
     appInstance.MapRazorComponents<App>()
        .AddInteractiveServerRenderMode();
 
+    // 2. Base framework infrastructure mappings
     appInstance.MapAccountEndpoints();
     appInstance.MapAuthEndpoints();
     appInstance.MapPasskeyEndpoints();
+
+    // 3. Mount your User endpoints here (It safely applies the filter group internally)
+    appInstance.MapUserEndpoints();
 }
+
 

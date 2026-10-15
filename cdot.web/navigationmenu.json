@@ -1,0 +1,54 @@
+{
+  "Menu": [
+    {
+      "Title": "Dashboard",
+      "Href": "/",
+      "Icon": "🏠"
+    },
+    {
+      "Title": "Time Entry",
+      "Icon": "🕒",
+      "SubItems": [
+        {
+          "Title": "Daily",
+          "Href": "/timesheet/daily",
+          "Icon": "📅"
+        },
+        {
+          "Title": "Weekly",
+          "Href": "#",
+          "Icon": "📆",
+          "IsDisabled": true
+        }
+      ]
+    },
+    {
+      "Title": "Users",
+      "Href": "/admin/users",
+      "Icon": "👥",
+      "Policy": "CanViewUsers"
+    },
+    {
+      "Title": "Admin",
+      "Icon": "🔒",
+      "Policy": "CanViewReports",
+      "SubItems": [
+        {
+          "Title": "Timesheet Approval",
+          "Href": "/admin/timesheet-approval",
+          "Icon": "📋"
+        },
+        {
+          "Title": "Reports",
+          "Href": "/admin/reports",
+          "Icon": "📊"
+        },
+        {
+          "Title": "Companies",
+          "Href": "/admin/companies",
+          "Icon": "🏢"
+        }
+      ]
+    }
+  ]
+}

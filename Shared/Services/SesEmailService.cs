@@ -49,7 +49,17 @@ namespace Shared.Services
                 client.Credentials = new NetworkCredential(_username, _password);
                 client.EnableSsl = true;
 
-                // await client.SendMailAsync(mailMessage);
+                /*
+                try
+                {
+                    await client.SendMailAsync(mailMessage);
+                }
+                catch (Exception ex)
+                {
+                    // Log the exception or handle it as needed
+                    throw new InvalidOperationException("Failed to send email via SES.", ex);
+                }
+                */
             }
         }
 

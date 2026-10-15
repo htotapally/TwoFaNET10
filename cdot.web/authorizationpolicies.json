@@ -1,0 +1,29 @@
+{
+  "Roles": [
+    {
+      "Name": "RequireAdminRole",
+      "Roles": [ "Admin" ]
+    },
+    {
+      "Name": "RequireUserRole",
+      "Roles": [ "User" ]
+    }
+  ],
+  "Claims": [
+    {
+      "Name": "CanViewReports",
+      "ClaimType": "Permission",
+      "ClaimValue": "Reports.Read"
+    },
+    {
+      "Name": "CanManageCompanies",
+      "ClaimType": "Permission",
+      "ClaimValue": "Companies.Write"
+    },
+    {
+      "Name": "CanViewUsers",
+      "ClaimType": "Permission",
+      "ClaimValue": "Users.Read"
+    }
+  ]
+}

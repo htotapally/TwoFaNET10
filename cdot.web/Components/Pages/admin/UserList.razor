@@ -1,6 +1,6 @@
 ﻿@page "/admin/users"
 @namespace cdotweb.Components.Pages.admin
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CanViewUsers")]
 
 <h3 class="mb-4">👥 Registered Accounts</h3>
 

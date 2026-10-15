@@ -1,0 +1,82 @@
+﻿@using cdotweb.Models
+@using cdotweb.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization @* 👈 Added core security support *@
+@inject NavigationService NavService
+@inject IAuthorizationService AuthorizationService
+
+<div class="d-flex align-items-center">
+    @foreach (var item in MenuItems)
+    {
+        <!-- Evaluate item visibility context dynamically based on authorization state mappings -->
+        @if (VisibleItems.Contains(item))
+        {
+            @if (item.IsDropdown)
+            {
+                <div class="dropdown d-inline-block align-baseline me-4">
+                    <button class="btn btn-link text-decoration-none dropdown-toggle p-0 border-0 fw-bold" 
+                            type="button" id="@($"drop_{item.Title.Replace(" ", "")}")" 
+                            data-bs-toggle="dropdown" aria-expanded="false" style="color: #002D62 !important;">
+                        @item.Icon @item.Title
+                    </button>
+                    <ul class="dropdown-menu shadow-sm" aria-labelledby="@($"drop_{item.Title.Replace(" ", "")}")">
+                        @foreach (var sub in item.SubItems)
+                        {
+                            <li>
+                                <a class="dropdown-item small py-2 @(sub.IsDisabled ? "text-muted disabled" : "")" 
+                                   href="@sub.Href" 
+                                   style="@(sub.IsDisabled ? "cursor: not-allowed;" : "")">
+                                    @sub.Icon @sub.Title
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <a href="@item.Href" class="text-decoration-none text-dark me-4 align-baseline fw-bold" style="color: #002D62 !important;">
+                    @item.Icon @item.Title
+                </a>
+            }
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private List<NavItem> MenuItems { get; set; } = [];
+    private HashSet<NavItem> VisibleItems { get; set; } = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        MenuItems = NavService.GetMenuBarItems();
+        VisibleItems.Clear();
+
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            var user = authState.User;
+
+            foreach (var item in MenuItems)
+            {
+                // If item has no strict policy requirements, display natively to logged-in users
+                if (string.IsNullOrEmpty(item.Policy))
+                {
+                    VisibleItems.Add(item);
+                }
+                else
+                {
+                    // Dynamically check against policies loaded out of authorizationpolicies.json
+                    var result = await AuthorizationService.AuthorizeAsync(user, item.Policy);
+                    if (result.Succeeded)
+                    {
+                        VisibleItems.Add(item);
+                    }
+                }
+            }
+        }
+    }
+}

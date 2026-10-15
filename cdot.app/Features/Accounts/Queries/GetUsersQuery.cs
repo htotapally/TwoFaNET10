@@ -8,6 +8,7 @@ using Shared.Models;
 
 namespace cdotapp.Features.Accounts.Queries;
 
+[AuthorizePolicy("CanViewUsers")]
 public record GetUsersQuery : IRequest<List<UserDto>>;
 
 public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<UserDto>>
