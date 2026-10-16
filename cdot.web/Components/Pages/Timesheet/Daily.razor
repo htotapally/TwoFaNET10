@@ -3,6 +3,7 @@
 @inherits DailyBase
 @using Shared.Models
 @using cdotapp.Features.Lookups
+@inject IJSRuntime JSRuntime
 
 <div class="container-fluid px-4 py-3">
     
@@ -45,7 +46,7 @@
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
-                                    <div class="spinner-border spinner-border-sm role="status"></div>
+                                    <div class="spinner-border spinner-border-sm" role="status"></div>
                                     Loading filter datasets...
                                 </td>
                             </tr>
@@ -131,7 +132,14 @@
         <!-- Card Footer Summary -->
         <div class="card-footer bg-light p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-primary btn-sm fw-bold px-3 shadow-sm text-uppercase" @onclick="AddNewRow">➕ Add New Entry</button>
+
+                <!-- 🔬 BROWSER CONSOLE DIAGNOSTIC: Bypasses Visual Studio to log directly to the F12 tab -->
+                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" 
+                        type="button"
+                        @onclick='AddNewRow'>
+                    ➕ Add New Entry Test
+                </button>
+
                 <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" disabled="@(!DailyEntries?.Any() ?? true)" @onclick="SaveDailyTimeAsync">💾 Save Entries</button>
             </div>
             <hr class="border-secondary-subtle my-2" />

@@ -23,6 +23,7 @@
   <ItemGroup>
     <Folder Include="Features\Project\Commands\" />
     <Folder Include="Features\Sections\Commands\" />
+    <Folder Include="Features\TimeEntries\Queries\" />
   </ItemGroup>
 
 </Project>
