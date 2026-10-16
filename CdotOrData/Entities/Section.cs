@@ -13,5 +13,7 @@ namespace CdotOrData.Entities
         [Required]
         [MaxLength(255)]
         public string Section { get; set; }
+
+        public int? DeptId { get; set; }
     }
 }

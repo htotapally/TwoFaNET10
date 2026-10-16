@@ -14,7 +14,6 @@
 
         public string Subtask { get; set; }
 
-
         public string VehicleUse { get; set; }
 
         public string Comments { get; set; }
