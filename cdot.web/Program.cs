@@ -55,7 +55,7 @@ app.Run();
 
 void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
 {
-    b.Services.AddInfrastructureServices(b.Configuration); // FIX: Use parameter b instead of builder
+    b.Services.AddInfrastructureServices(b.Configuration);
 
     b.Services.AddAuthentication(options =>
     {
@@ -64,14 +64,9 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     })
     .AddIdentityCookies(options =>
     {
-
-        // 1. Change the main application fallback route
         options.ApplicationCookie.Configure(cookieOptions =>
         {
-            // Assuming your Blazor page is @page "/login", change this string to match!
             cookieOptions.LoginPath = "/login";
-
-            // Fixes the same issue for access denied / forbidden steps
             cookieOptions.AccessDeniedPath = "/access-denied";
         });
     });
@@ -90,20 +85,28 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
 
     b.Services.AddMediatR(cfg =>
     {
-        // 1. Tell MediatR where to look for Handlers
         cfg.RegisterServicesFromAssemblies(
             typeof(Program).Assembly,
             typeof(GetUsersQuery).Assembly
         );
-
-        // 2. REGISTER THE BEHAVIOR AS AN INDEPENDENT LINE
-        // This ensures the open-generic pipeline intercepts every single request
         cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
     });
 
     b.Services.Configure<Shared.Models.ApplicationUiSettings>(
         b.Configuration.GetSection("ApplicationUiSettings")
     );
+
+    // =========================================================================
+    // 🛡️ BLAZOR CONCURRENCY OVERRIDE FOR IMirsDbContext
+    // =========================================================================
+    // This intercepts the Scoped registration from AddInfrastructureServices and 
+    // forces it to evaluate as Transient, completely isolating parallel MediatR queries!
+    b.Services.AddTransient<ImirsDbContext>(provider =>
+    {
+        // Resolves your underlying DbContext configuration factory layout
+        var options = provider.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<ImirsDbContext>>();
+        return new ImirsDbContext(options);
+    });
 }
 
 void ConfigurePasskeyAuthentication(WebApplicationBuilder b)

@@ -1,9 +1,16 @@
 ﻿@page "/admin/reports"
+@using Shared.Models
 @using MediatR
 @using cdotapp.Features.Admin.Queries
-@inject IMediator Mediator
 
 <PageTitle>CDOT - Time Entry Reports</PageTitle>
+
+<FilterBar ShowCalendar="true" 
+           ShowCompanies="true" 
+           ShowProjects="true" 
+           ShowSections="true" 
+           ShowTasks="true" 
+           OnFilterApplied="LoadReportDataAsync" />
 
 <div class="container-fluid mt-3">
     <!-- Clean, Unified Card Base Layout Component -->

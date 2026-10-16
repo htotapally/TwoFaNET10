@@ -1,0 +1,111 @@
+﻿@using Shared.Models
+@using cdotapp.Features.Lookups
+@inject MediatR.ISender Mediator
+
+<!-- 🎨 COMPACT CONTAINER: Reduced vertical padding to py-1 to maximize screen space -->
+<div class="card cdot-card border shadow-sm mb-4 px-3 py-1 position-relative overflow-hidden" 
+     style="background-color: #e2eafc !important; border-top: 3px solid #004085 !important; border-color: #cbd5e1 !important;">
+    
+    <!-- Single flex container layout keeping everything locked onto one row -->
+    <div class="d-flex flex-row align-items-end justify-content-between gap-2">
+        
+        @if (ShowCalendar)
+        {
+            <div class="flex-grow-1" style="min-width: 110px;">
+                <!-- 🔄 COMPACT LABEL: Changed mb-1 to mb-0 and forced line-height: 1 -->
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">From Date</label>
+                <input type="date" class="form-control form-control-sm bg-white" @bind="Filter.FromDate" />
+            </div>
+            <div class="flex-grow-1" style="min-width: 110px;">
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">To Date</label>
+                <input type="date" class="form-control form-control-sm bg-white" @bind="Filter.ToDate" />
+            </div>
+        }
+
+        @if (ShowCompanies)
+        {
+            <div class="flex-grow-1" style="min-width: 140px;">
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">Company</label>
+                <select class="form-select form-select-sm bg-white" @bind="Filter.CompanyId">
+                    <option value="">-- All Companies --</option>
+                    @foreach (var item in Lookups.Companies)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (ShowProjects)
+        {
+            <div class="flex-grow-1" style="min-width: 140px;">
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">Project</label>
+                <select class="form-select form-select-sm bg-white" @bind="Filter.ProjectId">
+                    <option value="">-- All Projects --</option>
+                    @foreach (var item in Lookups.Projects)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (ShowSections)
+        {
+            <div class="flex-grow-1" style="min-width: 140px;">
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">Section</label>
+                <select class="form-select form-select-sm bg-white" @bind="Filter.SectionId">
+                    <option value="">-- All Sections --</option>
+                    @foreach (var item in Lookups.Sections)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @if (ShowTasks)
+        {
+            <div class="flex-grow-1" style="min-width: 140px;">
+                <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">Task</label>
+                <select class="form-select form-select-sm bg-white" @bind="Filter.TaskId">
+                    <option value="">-- All Tasks --</option>
+                    @foreach (var item in Lookups.Tasks)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <!-- 🔍 The filter button sits exactly at the end of the row -->
+        <div class="ms-1" style="flex-shrink: 0;">
+            <button class="btn btn-primary btn-sm px-3 fw-bold shadow-sm text-uppercase" style="height: 31px;" @onclick="ApplyFilterAsync">
+                🔍 Filter
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool ShowCalendar { get; set; } = true;
+    [Parameter] public bool ShowCompanies { get; set; } = true;
+    [Parameter] public bool ShowProjects { get; set; } = true;
+    [Parameter] public bool ShowSections { get; set; } = true;
+    [Parameter] public bool ShowTasks { get; set; } = true;
+
+    [Parameter] public EventCallback<TransactionFilterDto> OnFilterApplied { get; set; }
+
+    private TransactionFilterDto Filter { get; set; } = new();
+    private FilterLookupContainerDto Lookups { get; set; } = new([], [], [], []);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Lookups = await Mediator.Send(new GetFilterLookupsQuery());
+    }
+
+    private async Task ApplyFilterAsync()
+    {
+        await OnFilterApplied.InvokeAsync(Filter);
+    }
+}

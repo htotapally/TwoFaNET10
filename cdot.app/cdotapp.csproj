@@ -20,4 +20,9 @@
     <ProjectReference Include="..\Shared\Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Features\Project\Commands\" />
+    <Folder Include="Features\Sections\Commands\" />
+  </ItemGroup>
+
 </Project>
