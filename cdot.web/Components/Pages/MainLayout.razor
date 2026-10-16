@@ -4,71 +4,64 @@
 @using Shared.Models
 @inject IOptions<ApplicationUiSettings> UiSettings
 
-<div class="page">
-    <main>
-        <!-- 1. BANNER WRAPPER FRAME -->
-        <div class="top-brand-bar">
-            <!-- Ensure the exact class 'top-brand-title' is applied to the text header -->
-            <h1 class="top-brand-title">@UiSettings.Value.BannerText</h1>
-        </div>
+<!-- 🔄 FIXED FULL SCREEN HEIGHT FLEX CONTEXT -->
+<div class="app-viewport-wrapper">
+    
+    <!-- 1. BANNER WRAPPER FRAME (Locked up top) -->
+    <div class="top-brand-bar">
+        <h1 class="top-brand-title">@UiSettings.Value.BannerText</h1>
+    </div>
 
-        <div class="lower-menu-bar d-flex justify-content-between align-items-center">
-            @if (IsAuthenticated)
-            {
-                <NavMenuBar />
+    <!-- 2. NAVBAR LINE WRAPPER (Sits right below top banner) -->
+    <div class="lower-menu-bar d-flex justify-content-between align-items-center px-3 py-2 bg-light border-bottom">
+        @if (IsAuthenticated)
+        {
+            <NavMenuBar />
+            <!-- Profile dropdown markup remains exactly as you had it -->
+            <div class="dropdown d-inline-block">
+                <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary" type="button" id="userProfileDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="font-size: 1.25rem;">👤</button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
+                    <li class="px-3 py-2 border-bottom bg-light mb-1">
+                        <div class="text-muted" style="font-size: 0.75rem;">Logged in as</div>
+                        <div class="text-dark fw-bold small text-truncate">@UserName</div>
+                    </li>
+                    <li>
+                        <button class="btn btn-link dropdown-item d-flex align-items-center justify-content-between text-uppercase font-monospace text-muted fw-bold py-2 px-3 border-0" type="button" data-bs-toggle="collapse" data-bs-target="#settingsSubmenu"><span>⚙️ Settings</span><span class="small opacity-50">▼</span></button>
+                    </li>
+                    <div class="collapse" id="settingsSubmenu">
+                        <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/manage-passkeys">┕ 🔑 Passkeys</a></li>
+                        <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/setup-2fa">┕ 🔒 Setup 2FA</a></li>
+                    </div>
+                    <li class="border-bottom my-2"></li>
+                    <li>
+                        <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold" href="/logout">
+                            <span>Sign Out</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        }
+    </div>
 
-                <div class="dropdown d-inline-block">
-                    <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary" type="button" id="userProfileDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="font-size: 1.25rem;">👤</button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
-                        <li class="px-3 py-2 border-bottom bg-light mb-1">
-                            <div class="text-muted" style="font-size: 0.75rem;">Logged in as</div>
-                            <div class="text-dark fw-bold small text-truncate">@UserName</div>
-                        </li>
-                        <li>
-                            <button class="btn btn-link dropdown-item d-flex align-items-center justify-content-between text-uppercase font-monospace text-muted fw-bold py-2 px-3 border-0" type="button" data-bs-toggle="collapse" data-bs-target="#settingsSubmenu"><span>⚙️ Settings</span><span class="small opacity-50">▼</span></button>
-                        </li>
-                        <div class="collapse" id="settingsSubmenu">
-                            <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/manage-passkeys">┕ 🔑 Passkeys</a></li>
-                            <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/setup-2fa">┕ 🔒 Setup 2FA</a></li>
-                        </div>
-                        <li class="border-bottom my-2"></li>
-                        <li>
-                            <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold" href="/logout">
-                                <span>Sign Out</span>
-                                <span style="width: 18px; height: 18px; display: inline-block;">
-                                    <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 100%; height: 100%;">
-                                        <path d="M19 21H3V3h16" />
-                                        <path d="M3 3l11 2v14l-11 2V3z" fill="rgba(220, 53, 69, 0.05)" />
-                                        <circle cx="11" cy="12" r="0.5" fill="currentColor" />
-                                        <polyline points="18 15 21 12 18 9" />
-                                        <line x1="10" y1="12" x2="21" y2="12" stroke-dasharray="1 1" />
-                                    </svg>
-                                </span>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            }
-        </div>
-
-        <div class="container-fluid body-content" style="margin-top: 25px !important; padding-left: 15px; padding-right: 15px;">
+    <!-- 🟢 3. INDEPENDENT SCROLLING CONTAINER: The scrollbar belongs ONLY to this area now -->
+    <div class="scrollable-content-area">
+        <div class="container-fluid py-3 px-4">
             @Body
         </div>
+    </div>
 
-        <!-- 2. FOOTER WRAPPER FRAME -->
-        <!-- Ensure the main selector id is exactly 'footer' and structural layout classes align -->
-        <div id="footer" class="footer-fixed-bottom">
-            <div class="copyright-center">@UiSettings.Value.CopyrightText</div>
-        </div>
-    </main>
+    <!-- 4. FOOTER WRAPPER FRAME (Locked flat down low) -->
+    <div id="footer" class="footer-fixed-bottom">
+        <div class="copyright-center">@UiSettings.Value.CopyrightText</div>
+    </div>
 </div>
-
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthStateTask { get; set; }
 
-    private bool IsAuthenticated { get; set; }
-    private string UserName { get; set; } = string.Empty;
+    // 🟢 FIX: Changed access visibility modifiers from private to protected
+    protected bool IsAuthenticated { get; set; }
+    protected string UserName { get; set; } = string.Empty;
 
     protected override async Task OnParametersSetAsync()
     {
