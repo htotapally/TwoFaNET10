@@ -2,7 +2,6 @@
 @using cdotapp.Features.Lookups
 @inject MediatR.ISender Mediator
 
-<!-- 🎨 COMPACT CONTAINER: Reduced vertical padding to py-1 to maximize screen space -->
 <div class="card cdot-card border shadow-sm mb-4 px-3 py-1 position-relative overflow-hidden" 
      style="background-color: #e2eafc !important; border-top: 3px solid #004085 !important; border-color: #cbd5e1 !important;">
     
@@ -12,7 +11,6 @@
         @if (ShowCalendar)
         {
             <div class="flex-grow-1" style="min-width: 110px;">
-                <!-- 🔄 COMPACT LABEL: Changed mb-1 to mb-0 and forced line-height: 1 -->
                 <label class="form-label text-dark small fw-bold text-uppercase mb-0" style="line-height: 1 !important;">From Date</label>
                 <input type="date" class="form-control form-control-sm bg-white" @bind="Filter.FromDate" />
             </div>
@@ -78,8 +76,13 @@
             </div>
         }
 
-        <!-- 🔍 The filter button sits exactly at the end of the row -->
-        <div class="ms-1" style="flex-shrink: 0;">
+        <!-- 🔄 ACTION BUTTONS: Sits locked at the end of the flex row -->
+        <div class="ms-1 d-flex gap-1" style="flex-shrink: 0;">
+            <!-- 🆕 Reset Button: Placed cleanly right before the Filter button -->
+            <button class="btn btn-outline-secondary btn-sm px-3 fw-bold shadow-sm text-uppercase" style="height: 31px;" @onclick="ResetFilterAsync">
+                🔄 Reset
+            </button>
+            
             <button class="btn btn-primary btn-sm px-3 fw-bold shadow-sm text-uppercase" style="height: 31px;" @onclick="ApplyFilterAsync">
                 🔍 Filter
             </button>
@@ -107,5 +110,12 @@
     private async Task ApplyFilterAsync()
     {
         await OnFilterApplied.InvokeAsync(Filter);
+    }
+
+    // 🆕 Reset Handler logic to clear fields and re-trigger list bindings
+    private async Task ResetFilterAsync()
+    {
+        Filter = new TransactionFilterDto(); // Instantiates a fresh, blank filter state
+        await OnFilterApplied.InvokeAsync(Filter); // Informs parent view to clear data grids
     }
 }
