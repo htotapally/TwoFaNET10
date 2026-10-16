@@ -1,10 +1,14 @@
-﻿using cdotapp.Features.Lookups;
+﻿using System.Security.Claims;
+
+using cdotapp.Features.Lookups;
+using cdotapp.Features.TimeEntries.Commands;
+
+using CdotOrData.Entities;
 
 using MediatR;
 
 using Microsoft.AspNetCore.Components;
-
-using Shared.Models;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace cdotweb.Pages.Timesheet
 {
@@ -12,57 +16,72 @@ namespace cdotweb.Pages.Timesheet
     {
         [Inject] protected ISender Mediator { get; set; } = default!;
 
+        [Inject]
+        private AuthenticationStateProvider AuthStateProvider { get; set; }
+
         protected DateTime SelectedDate { get; set; } = DateTime.Today;
-        protected List<DailyProjectRow>? DailyEntries { get; set; }
+
+        // 🔄 UPDATED: Binds your layout loop directly onto your live table class type
+        protected List<TimeEntry> DailyEntries { get; set; } = new();
 
         protected FilterLookupContainerDto Lookups { get; set; } = new(
-            Companies: new(),
-            Projects: new(),
-            Sections: new(),
-            Tasks: new(),
-            Users: new()
+            Companies: new(), Projects: new(), Sections: new(), Tasks: new(), Users: new()
         );
 
         protected override async Task OnInitializedAsync()
         {
             Lookups = await Mediator.Send(new GetFilterLookupsQuery());
-            DailyEntries = new List<DailyProjectRow>();
+            DailyEntries = new List<TimeEntry>();
             AddNewRow();
         }
 
         protected void AddNewRow()
         {
-            DailyEntries?.Add(new DailyProjectRow
+            DailyEntries.Add(new TimeEntry
             {
                 EntryDate = SelectedDate,
                 DateSubmitted = DateTime.Now,
                 Status = "Draft",
                 HoursWorked = 0,
-                OtHoursWorked = 0,
-                VehicleUse = "0"
+                VehicleUse = "0",
+                ProjectId = null,
+                Section = null,
+                Task = null,
+                Comments = "",
+                AdminComments = ""
             });
+
+            StateHasChanged();
         }
 
-        protected void RemoveRow(DailyProjectRow targetRow)
+        protected void RemoveRow(TimeEntry targetRow)
         {
-            DailyEntries?.Remove(targetRow);
+            if (DailyEntries.Contains(targetRow))
+            {
+                DailyEntries.Remove(targetRow);
+                StateHasChanged();
+            }
         }
 
         protected decimal CalculateGrandTotal()
         {
-            return DailyEntries?.Sum(r => r.HoursWorked ?? 0) ?? 0;
+            return DailyEntries.Sum(r => r.HoursWorked);
         }
 
         protected async Task SaveDailyTimeAsync()
         {
-            if (DailyEntries != null)
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+
+            string currentUserId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
+            bool isSaved = await Mediator.Send(commandRequest);
+
+            if (isSaved)
             {
-                foreach (var entry in DailyEntries)
-                {
-                    entry.EntryDate = SelectedDate;
-                }
+                System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES TABLE ===");
             }
-            await Task.CompletedTask;
         }
     }
 }
