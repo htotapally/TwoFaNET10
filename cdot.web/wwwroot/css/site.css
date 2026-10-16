@@ -1,4 +1,79 @@
 ﻿/* =========================================================================
+   🏢 CORPORATE THEME ALIGNMENT CORRECTIONS
+   ========================================================================= */
+
+/* 1. Banner Styling Recovery */
+.top-brand-bar {
+    background-color: #002f6c !important; /* Rich corporate dark blue */
+    padding: 15px 20px;
+    margin-bottom: 0;
+    border-bottom: 3px solid #ffc72c !important; /* Gold accent line separator */
+    width: 100%;
+    text-align: center; /* Centers the layout content block inside the bar */
+}
+
+.top-brand-title {
+    color: #ffffff !important;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+    display: inline-block; /* Ensures text respects center boundaries perfectly */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* =========================================================================
+   🛑 SCROLLBAR ISOLATION CONTROLS
+   ========================================================================= */
+
+/* Lock the entire application page wrapper to exactly the height of the screen */
+html, body, .app-viewport-wrapper {
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden; /* 🎯 Prevents the outer system window itself from scrolling */
+    display: flex;
+    flex-column: column;
+    flex-direction: column;
+}
+
+/* 🟢 Force the scrolling layout viewport to stop right at the footer edge line */
+.scrollable-content-area {
+    flex-grow: 1;
+    overflow-y: auto; /* 🎯 The scrollbar now lives purely inside this viewport section */
+    /* 🔒 HEIGHT MATH: Wipes out overlap by deducting header, navbar, and footer footprints */
+    margin-bottom: 48px; /* Matches the exact height of your bottom fixed footer element */
+}
+
+/* Ensure the fixed footer sits safely inside its boundary slot */
+#footer, .footer-fixed-bottom {
+    position: fixed;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 48px; /* Fixed explicit tracking height boundary dimensions */
+    z-index: 1030;
+    text-align: center;
+    background-color: #002f6c !important;
+    border-top: 3px solid #ffc72c !important;
+    border-bottom-left-radius: 0.375rem !important;
+    border-bottom-right-radius: 0.375rem !important;
+}
+
+
+
+.copyright-center {
+    color: #ffffff !important; /* Crisp white text to guarantee readability on dark blue */
+    font-size: 0.85rem;
+    font-weight: 400;
+    display: inline-block;
+}
+
+/* 3. Main Content Spacing Wrapper */
+.body-content {
+    margin-bottom: 75px; /* Prevents scrolling content from clipping beneath fixed footer */
+}
+
+/* =========================================================================
    📦 DASHBOARD AND COMPONENT GRID ELEMENTS
    ========================================================================= */
 
@@ -42,6 +117,7 @@
         border-color: #0369a1 !important; /* Soft sky blue glow on focus */
         box-shadow: 0 0 0 2px rgba(3, 105, 161, 0.15) !important;
     }
+
 /* 4. Table Header Styling Overrides */
 table thead tr,
 .table thead tr,
