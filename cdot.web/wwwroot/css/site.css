@@ -1,52 +1,4 @@
 ﻿/* =========================================================================
-   🏢 FICTIOUS - THEME ALIGNMENT CORRECTIONS
-   ========================================================================= */
-
-/* 1. Banner Styling Recovery */
-.top-brand-bar {
-    background-color: #002f6c; /* Rich corporate dark blue */
-    padding: 15px 20px;
-    margin-bottom: 0;
-    border-bottom: 3px solid #ffc72c; /* Gold accent line separator */
-    width: 100%;
-    text-align: center; /* 🎯 FIXED: Centers the layout content block inside the bar */
-}
-
-.top-brand-title {
-    color: #ffffff;
-    font-size: 1.5rem;
-    font-weight: 600;
-    margin: 0;
-    display: inline-block; /* Ensures text respects center boundaries perfectly */
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-/* 2. Footer Layout Recovery */
-#footer, .footer-fixed-bottom {
-    background-color: #002f6c; /* 🎨 FIXED: Changed to match the rich corporate dark blue of the banner */
-    border-top: 3px solid #ffc72c; /* 🎨 FIXED: Replaced gray border with the matching gold accent line separator */
-    padding: 12px 20px;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    z-index: 1030;
-    text-align: center; /* 🎯 FIXED: Centers the footer layout grid container */
-}
-
-.copyright-center {
-    color: #ffffff; /* 🎨 FIXED: Changed to crisp white text to guarantee readability on dark blue */
-    font-size: 0.85rem;
-    font-weight: 400;
-    display: inline-block;
-}
-
-/* 3. Main Content Spacing Wrapper */
-.body-content {
-    margin-bottom: 75px; /* Prevents the scrolling grid content from clipping beneath the fixed footer */
-}
-
-/* =========================================================================
    📦 DASHBOARD AND COMPONENT GRID ELEMENTS
    ========================================================================= */
 
@@ -68,68 +20,7 @@
     padding: 1rem 1.25rem !important;
 }
 
-table thead tr,
-.table thead tr,
-table thead th,
-.table thead th {
-    /* 🎨 Soft sky blue tint background */
-    background-color: #e0f2fe !important;
-    --bs-table-bg: #e0f2fe !important;
-    /* 🔤 Deep navy text to guarantee crisp contrast against light blue */
-    --bs-table-color: #0369a1 !important;
-    color: #0369a1 !important;
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-    padding-top: 0.85rem !important;
-    padding-bottom: 0.85rem !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-    table thead th::after,
-    table thead th::before {
-        display: none !important;
-    }
-
-/* 4. Table Body Cell Elements */
-.cdot-table tbody td {
-    font-size: 0.825rem !important;
-    padding-top: 0.75rem !important;
-    padding-bottom: 0.75rem !important;
-    color: #334155;
-    vertical-align: middle;
-}
-
-/* #NNN ID Font Style */
-.cdot-id-token {
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    color: #64748b;
-}
-
-/* 5. Approved Pill Status Badges / Buttons */
-.cdot-pill-btn {
-    background-color: #198754 !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 50rem !important; /* Forces absolute pill shape */
-    padding: 0.25rem 0.75rem !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    display: inline-block;
-    text-align: center;
-    text-decoration: none;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    transition: background-color 0.15s ease-in-out;
-}
-
-    .cdot-pill-btn:hover {
-        background-color: #146c43 !important;
-    }
-
-
-/* 🏷️ Filter Bar Custom Layout Styling */
+/* 3. Form Input and Dropdown Overrides */
 .form-label.uppercase {
     font-size: 0.725rem !important;
     font-weight: 700 !important;
@@ -151,3 +42,72 @@ table thead th,
         border-color: #0369a1 !important; /* Soft sky blue glow on focus */
         box-shadow: 0 0 0 2px rgba(3, 105, 161, 0.15) !important;
     }
+/* 4. Table Header Styling Overrides */
+table thead tr,
+.table thead tr,
+table thead th,
+.table thead th {
+    background-color: #e0f2fe !important; /* Soft sky blue tint background */
+    --bs-table-bg: #e0f2fe !important;
+    --bs-table-color: #0369a1 !important; /* Deep navy text to guarantee crisp contrast */
+    color: #0369a1 !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding-top: 0.85rem !important;
+    padding-bottom: 0.85rem !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+    table thead th::after,
+    table thead th::before {
+        display: none !important;
+    }
+
+/* 5. Table Body Cell Elements */
+.cdot-table tbody td {
+    font-size: 0.825rem !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    color: #334155;
+    vertical-align: middle;
+}
+
+.cdot-id-token {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #64748b;
+}
+
+/* 6. Approved Pill Status Badges */
+.cdot-pill-btn {
+    background-color: #198754 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 50rem !important; /* Forces absolute pill shape */
+    padding: 0.25rem 0.75rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    transition: background-color 0.15s ease-in-out;
+}
+
+    .cdot-pill-btn:hover {
+        background-color: #146c43 !important;
+    }
+
+/* 7. 🏷️ Daily Time Entry - Calendar Filter Bar Extensions */
+.cdot-filter-bar {
+    background-color: #e2eafc !important; /* Light corporate slate-blue tint */
+    border-top: 3px solid #004085 !important; /* Rich blue top border accent */
+    border-color: #cbd5e1 !important;
+}
+
+.cdot-calendar-box {
+    max-width: 180px; /* Constrains the calendar container from stretching */
+    width: 100%;
+}

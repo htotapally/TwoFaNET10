@@ -16,9 +16,9 @@
         },
         {
           "Title": "Weekly",
-          "Href": "#",
+          "Href": "/timesheet/weekly",
           "Icon": "📆",
-          "IsDisabled": true
+          "IsDisabled": false
         }
       ]
     },

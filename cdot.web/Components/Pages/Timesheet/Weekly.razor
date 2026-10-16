@@ -1,0 +1,134 @@
+﻿@page "/timesheet/weekly"
+@using Shared.Models
+@using cdotapp.Features.Lookups
+
+<div class="container-fluid px-4 py-3">
+    <!-- 🟢 Header Block should sit at the very top of the page workspace -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Weekly Time Entry</h2>
+            <small class="text-muted">WManage and review your hours for the selected week</small>
+        </div>
+
+    <FilterBar OnFilterApplied="HandleFilterApplied" 
+                 ShowCalendar="true" 
+                 ShowCompanies="true" 
+                 ShowProjects="true" 
+                 ShowSections="true" 
+                 ShowTasks="true"
+                 ShowUsers="true" />
+
+        <button class="btn btn-success fw-bold shadow-sm text-uppercase btn-sm">
+            ➕ Submit Week
+        </button>
+    </div>
+
+
+    <!-- Weekly Grid Layout Matrix -->
+    <div class="card border shadow-sm bg-white mt-3">
+        <div class="card-header bg-light py-2">
+            <span class="fw-bold text-secondary text-uppercase small">Timesheet Matrix</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.9rem;">
+                    <thead class="table-light text-uppercase font-monospace small">
+                        <tr>
+                            <th>Charge Code Info</th>
+                            <th class="text-center" style="width: 90px;">Mon</th>
+                            <th class="text-center" style="width: 90px;">Tue</th>
+                            <th class="text-center" style="width: 90px;">Wed</th>
+                            <th class="text-center" style="width: 90px;">Thu</th>
+                            <th class="text-center" style="width: 90px;">Fri</th>
+                            <th class="text-center" style="width: 90px;">Sat</th>
+                            <th class="text-center" style="width: 90px;">Sun</th>
+                            <th class="text-center fw-bold table-secondary" style="width: 100px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (weeklyRows == null)
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    Loading weekly records...
+                                </td>
+                            </tr>
+                        }
+                        else if (!weeklyRows.Any())
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    No time entries found matching the filter criteria.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var row in weeklyRows)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">@row.ProjectName</div>
+                                        <div class="text-muted small">@row.SectionName / @row.TaskName</div>
+                                    </td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Mon" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Tue" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Wed" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Thu" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Fri" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Sat" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Sun" /></td>
+                                    <td class="text-center fw-bold table-secondary">
+                                        @(row.Mon + row.Tue + row.Wed + row.Thu + row.Fri + row.Sat + row.Sun)
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<WeeklyEntryRow>? weeklyRows;
+    private TransactionFilterDto currentFilter = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWeeklyDataAsync();
+    }
+
+    private async Task LoadWeeklyDataAsync()
+    {
+        await Task.Delay(400); 
+        
+        weeklyRows = new List<WeeklyEntryRow>
+        {
+            new() { ProjectName = "Example Project A", SectionName = "Engineering", TaskName = "Development", Mon = 8, Tue = 8, Wed = 7.5, Thu = 8, Fri = 4 }
+        };
+    }
+
+    private async Task HandleFilterApplied(TransactionFilterDto filter)
+    {
+        currentFilter = filter;
+        weeklyRows = null; 
+        await LoadWeeklyDataAsync(); 
+    }
+
+    public class WeeklyEntryRow
+    {
+        public string ProjectName { get; set; } = string.Empty;
+        public string SectionName { get; set; } = string.Empty;
+        public string TaskName { get; set; } = string.Empty;
+        public double Mon { get; set; }
+        public double Tue { get; set; }
+        public double Wed { get; set; }
+        public double Thu { get; set; }
+        public double Fri { get; set; }
+        public double Sat { get; set; }
+        public double Sun { get; set; }
+    }
+}

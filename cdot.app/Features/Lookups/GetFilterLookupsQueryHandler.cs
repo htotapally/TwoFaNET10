@@ -4,10 +4,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using cdotapp.Features.Accounts.Queries;
 using cdotapp.Features.Companies.Queries;
 using cdotapp.Features.Projects.Queries;
 using cdotapp.Features.Sections.Queries;
-using cdotapp.Features.Tasks.Queries; // 🆕 Reference to your new task queries
+using cdotapp.Features.Tasks.Queries;
 
 using MediatR;
 
@@ -26,7 +27,8 @@ public class GetFilterLookupsQueryHandler : IRequestHandler<GetFilterLookupsQuer
         var existingCompanies = await _mediator.Send(new GetAllCompaniesQuery(), cancellationToken);
         var existingProjects = await _mediator.Send(new GetAllProjectsQuery(), cancellationToken);
         var existingSections = await _mediator.Send(new GetAllSectionsQuery(), cancellationToken);
-        var existingTasks = await _mediator.Send(new GetAllTasksQuery(), cancellationToken); // 🆕 Fetch tasks
+        var existingTasks = await _mediator.Send(new GetAllTasksQuery(), cancellationToken);
+        var existingUsers = await _mediator.Send(new GetUsersQuery(), cancellationToken);
 
         // Map data arrays cleanly into your standard int-based LookupItemDto UI lists
         var companyLookups = existingCompanies
@@ -45,12 +47,17 @@ public class GetFilterLookupsQueryHandler : IRequestHandler<GetFilterLookupsQuer
             .Select(t => new LookupItemDto(t.TaskId.ToString(), t.TaskName)) // 🆕 Map tasks
             .ToList();
 
+        var userLookups = existingUsers
+            .Select(u => new LookupItemDto(u.Id.ToString(), u.LastName + ", " + u.FirstName))
+            .ToList();
+
         // Package up your finished container data container
         var container = new FilterLookupContainerDto(
             Companies: companyLookups,
             Projects: projectLookups,
             Sections: sectionLookups,
-            Tasks: taskLookups // 🆕 Fully assigned and integrated!
+            Tasks: taskLookups,
+            Users: userLookups
         );
 
         return container;
