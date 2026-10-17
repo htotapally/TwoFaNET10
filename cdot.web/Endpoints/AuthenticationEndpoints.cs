@@ -111,39 +111,39 @@ public static class AuthenticationEndpoints
             return Results.Redirect($"/login?error=InvalidToken_Expected_{serverExpected}");
         });
 
+        // 1. Passkey Login Options API
         authGroup.MapPost("passkey-login-options", async ([FromQuery] string email, IPasskeyService passkeyService, UserManager<ApplicationUser> userManager, HttpContext context) =>
         {
             var user = await userManager.FindByEmailAsync(email);
             if (user == null) return Results.BadRequest("User account not found.");
             var options = await passkeyService.GetAssertionOptionsAsync(user.Id);
             return Results.Content(options.ToJson(), "application/json");
-        }).AllowAnonymous().DisableAntiforgery();
+        })
+        .AllowAnonymous()
+        .DisableAntiforgery()
+        .RequireCors("PasskeyApiPolicy"); // 🌟 Exposes this openly to allowed API clients!
 
-        // 🌟 COMPLETE ENCAPSULATED INLINE FLOW POST PROCESSING ENDPOINT
+        // 2. Hybrid Passkey Verification & Authentication API
         authGroup.MapPost("passkey-login-form-post", async (
             [FromForm] string assertionJsonPayload,
             [FromForm] string loginChallenge,
+            [FromForm] string? clientType, // 🌟 Added an optional client type specifier flag
             IPasskeyService passkeyService,
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             HttpContext context) =>
         {
             if (string.IsNullOrEmpty(assertionJsonPayload) || string.IsNullOrEmpty(loginChallenge))
-                return Results.Redirect("/login?error=PasskeyLoginFailed");
+                return Results.BadRequest(new { error = "Payload or challenge parameters missing." });
 
             var clientResponse = JsonSerializer.Deserialize<AuthenticatorAssertionRawResponse>(assertionJsonPayload);
-            if (clientResponse == null) return Results.Redirect("/login?error=PasskeyLoginFailed");
+            if (clientResponse == null) return Results.BadRequest(new { error = "Malformed WebAuthn assertion payload." });
 
             try
             {
-                // 1. Reconstruct the complete valid AssertionOptions structure block using modern v5.0.0 schema models
                 var optionsEnvelopeJson = $"{{\"challenge\":\"{loginChallenge}\",\"rpId\":\"localhost\"}}";
-
-                // 2. 🌟 THE FIX: Inject it using your precise class cache storage key string!
-                // This forcefully satisfies the exact configuration contract your PasskeyService expects to see.
                 context.Session.SetString("fido2.assertionOptions", optionsEnvelopeJson);
 
-                // 3. Execute your clean abstraction command pass safely
                 var (success, userId, error) = await passkeyService.MakeAssertionAsync(clientResponse);
 
                 if (success)
@@ -151,22 +151,43 @@ public static class AuthenticationEndpoints
                     var authenticatedUser = await userManager.FindByIdAsync(userId);
                     if (authenticatedUser != null)
                     {
-                        // Securely writes cookie session cookies cleanly into pristine HTTP response headers outside Blazor
+                        // Signs the user in and establishes secure cookie tracking states
                         await signInManager.SignInAsync(authenticatedUser, isPersistent: true);
-                        return Results.Redirect("/"); // 🚀 Dashboard Redirect Portal Landing Success!
+
+                        // 🌟 THE HYBRID TRICK: If the request came from an external API (like mobile),
+                        // return a clean JSON payload. If it came from your Blazor Web Form, execute the native redirect!
+                        if (clientType == "api")
+                        {
+                            return Results.Ok(new
+                            {
+                                success = true,
+                                userId = authenticatedUser.Id,
+                                email = authenticatedUser.Email
+                            });
+                        }
+
+                        return Results.Redirect("/"); // Keeps Login.razor perfectly functional!
                     }
                 }
+                return Results.BadRequest(new { error = !string.IsNullOrEmpty(error) ? error : "Passkey verification signature mismatch." });
             }
-            catch (Exception) { return Results.Redirect("/login?error=PasskeyLoginFailed"); }
+            catch (Exception ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        })
+        .AllowAnonymous()
+        .DisableAntiforgery()
+        .RequireCors("PasskeyApiPolicy");
 
-            return Results.Redirect("/login?error=PasskeyLoginFailed");
-        }).AllowAnonymous().DisableAntiforgery();
 
         authGroup.MapGet("logout", async (SignInManager<ApplicationUser> signInManager) =>
         {
             await signInManager.SignOutAsync();
             return Results.Redirect("/login");
-        }).AllowAnonymous().DisableAntiforgery();
+        })
+        .AllowAnonymous()
+        .DisableAntiforgery();
 
         return app;
     }

@@ -32,6 +32,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 ConfigureDatabaseAndIdentity(builder);
 ConfigurePasskeyAuthentication(builder);
+ConfigureCorsPolicies(builder);
 ConfigureEmailMessagingPipeline(builder);
 ConfigureStateAndHttpInfrastructure(builder);
 ConfigureBlazorAndControllers(builder);
@@ -109,35 +110,17 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     });
 }
 
-/*
 void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
 {
     b.Services.AddScoped<IPasskeyService, PasskeyService>();
     b.Services.AddFido2(options =>
     {
-        options.ServerDomain = b.Configuration["Fido2:ServerDomain"] ?? "localhost";
-        options.ServerName = b.Configuration["Fido2:ServerName"] ?? "TwoFactorAuth";
-        options.Origins = b.Configuration.GetSection("Fido2:Origins").Get<HashSet<string>>() ?? [];
-        options.TimestampDriftTolerance = b.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
-    });
-}
-*/
-
-void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
-{
-    b.Services.AddScoped<IPasskeyService, PasskeyService>();
-    b.Services.AddFido2(options =>
-    {
-        // 🌟 THE FINALIZE FIX: Hardcode these exact matching tokens to guarantee 
-        // that the cryptographic signature verification loop sees a perfect match!
         options.ServerDomain = "localhost";
         options.ServerName = "TwoFaNET10"; // 🚀 Fixed to match your exact JSON string!
         options.Origins = new HashSet<string> { "https://localhost:7272" }; // 🚀 Direct port assignment!
         options.TimestampDriftTolerance = b.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
     });
 }
-
-
 
 void ConfigureEmailMessagingPipeline(WebApplicationBuilder b)
 {
@@ -258,6 +241,7 @@ void ConfigureSecurityAndRouting(WebApplication appInstance)
     appInstance.UseAntiforgery();
 
     // Middleware ordering: Security gates MUST precede route matching execution loops
+    appInstance.UseCors("PasskeyApiPolicy");
     appInstance.UseAuthentication();
     appInstance.UseAuthorization();
 
@@ -287,4 +271,22 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapTimeEntryEndpoints();
 }
 
+// Place this right after your ConfigurePasskeyAuthentication function block
+
+void ConfigureCorsPolicies(WebApplicationBuilder b)
+{
+    b.Services.AddCors(options =>
+    {
+        options.AddPolicy("PasskeyApiPolicy", policy =>
+        {
+            // Pulls ["https://localhost:7272"] from your appsettings section
+            var origins = b.Configuration.GetSection("Fido2:Origins").Get<string[]>() ?? Array.Empty<string>();
+
+            policy.WithOrigins(origins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials(); // 🌟 CRITICAL: Allows external applications to receive authentication cookies/tokens
+        });
+    });
+}
 
