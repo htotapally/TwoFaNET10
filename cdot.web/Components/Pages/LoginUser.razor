@@ -9,28 +9,28 @@
 
 <div class="container mt-5" style="max-width: 500px;">
     
-    <!-- 🌟 FIXED: Card now handles its own top rounding natively since title is in global navigation layout -->
+    <!-- 🌟 Card handles its own top rounding natively since title is in global navigation layout -->
     <div class="card shadow-sm" style="border-radius: 8px;">
         <div class="card-header bg-light py-3 border-bottom text-center">
             <h2 class="h5 mb-0 text-secondary fw-bold">🛡️ Secure System Access Authorization</h2>
         </div>
         <div class="card-body p-4">
 
-            <EditForm Model="this" OnValidSubmit="HandleFormSubmit" FormName="UnifiedLoginForm" autocomplete="off">
-                <DataAnnotationsValidator />
+            <!-- 🌟 FIXED: Native form elements map directly to your endpoint routing addresses -->
+            <form action="@(ShowTwoFactorScreen ? "/api/auth/login-2fa-form" : "/api/auth/login")" method="post" autocomplete="off">
 
                 @if (!ShowTwoFactorScreen)
                 {
                     <!-- PANEL 1: PASSWORD ENTRY FIELDS -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-secondary">Email Address / Username</label>
-                        <InputText @bind-Value="LoginModel.Email" class="form-control" placeholder="name@example.com" autocomplete="new-password" />
-                        <ValidationMessage For="@(() => LoginModel.Email)" class="text-danger" />
+                        <!-- 'name="email"' links perfectly up with your MapPost("login") minimal endpoint parameters -->
+                        <input type="email" name="email" value="@LoginModel.Email" class="form-control" placeholder="name@example.com" autocomplete="new-password" required />
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-secondary">Password</label>
-                        <InputText @bind-Value="LoginModel.Password" type="password" class="form-control" autocomplete="new-password" />
-                        <ValidationMessage For="@(() => LoginModel.Password)" class="text-danger" />
+                        <!-- 'name="password"' links perfectly up with your MapPost("login") minimal endpoint parameters -->
+                        <input type="password" name="password" class="form-control" autocomplete="new-password" required />
                     </div>
                     
                     <button type="submit" class="btn w-100 py-2 fw-bold" style="background-color: #00A3E0; border-color: #00A3E0; color: #061A33 !important;">
@@ -48,22 +48,21 @@
                 {
                     <!-- PANEL 2: 2FA INPUT FIELDS -->
                     <div class="alert alert-info text-center py-2 mb-3 small">
-                        🔒 <strong>Two-Factor Verification Required:</strong> Enter the 6-digit code from your authenticator device.
+                        🔒 <strong>Two-Factor Verification Required:</strong> Enter the 6-digit code sent to your profile.
                     </div>
 
-                    <input type="hidden" name="IsTwoFactorRequired" value="true" />
-                    <input type="hidden" name="LoginModel.Email" value="@LoginModel.Email" />
-                    <input type="hidden" name="LoginModel.Password" value="@LoginModel.Password" />
+                    <!-- Passes the cached email parameter state back to the API during the 2FA submission pass -->
+                    <input type="hidden" name="Email" value="@LoginModel.Email" />
 
                     <div class="mb-3">
                         <label class="form-label font-weight-bold">Verification Token Code</label>
-                        <InputText @bind-Value="TwoFactorModel.TwoFactorCode" class="form-control text-center text-monospace font-weight-bold" style="font-size: 1.5rem; letter-spacing: 4px;" placeholder="000000" maxlength="6" autofocus autocomplete="one-time-code" />
-                        <ValidationMessage For="@(() => TwoFactorModel.TwoFactorCode)" class="text-danger small" />
+                        <!-- 'name="TwoFactorCode"' links perfectly up with your MapPost("login-2fa-form") parameters -->
+                        <input type="text" name="TwoFactorCode" class="form-control text-center text-monospace font-weight-bold" style="font-size: 1.5rem; letter-spacing: 4px;" placeholder="000000" maxlength="6" autofocus autocomplete="one-time-code" required />
                     </div>
                     
                     <button type="submit" class="btn btn-success w-100 py-2 fw-bold">Verify and Login</button>
                 }
-            </EditForm>
+            </form>
 
             @if (!string.IsNullOrEmpty(ResultMessage))
             {

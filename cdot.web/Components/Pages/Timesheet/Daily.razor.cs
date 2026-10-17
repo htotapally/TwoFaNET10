@@ -19,6 +19,9 @@ namespace cdotweb.Pages.Timesheet
         [Inject]
         private AuthenticationStateProvider AuthStateProvider { get; set; }
 
+        [Inject]
+        private HttpClient Http { get; set; }
+
         protected DateTime SelectedDate { get; set; } = DateTime.Today;
 
         // 🔄 UPDATED: Binds your layout loop directly onto your live table class type
@@ -68,6 +71,7 @@ namespace cdotweb.Pages.Timesheet
             return DailyEntries.Sum(r => r.HoursWorked);
         }
 
+        /*
         protected async Task SaveDailyTimeAsync()
         {
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
@@ -81,6 +85,27 @@ namespace cdotweb.Pages.Timesheet
             if (isSaved)
             {
                 System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES TABLE ===");
+            }
+        }
+        */
+
+        protected async Task SaveDailyTimeAsync()
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
+
+            // Hit the direct minimal endpoint over HTTP
+            var response = await Http.PostAsJsonAsync("/api/time-entries", commandRequest);
+
+            if (response.IsSuccessStatusCode)
+            {
+                bool isSaved = await response.Content.ReadFromJsonAsync<bool>();
+                if (isSaved)
+                {
+                    System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES VIA DIRECT ENDPOINT ===");
+                }
             }
         }
     }

@@ -1,15 +1,20 @@
 ﻿@page "/logout"
-@namespace TwoFaNET10.Components.Pages
 
-<PageTitle>Signing Out...</PageTitle>
-<HeadContent>
-    <meta http-equiv="refresh" content="0; url=/login" />
-</HeadContent>
-
-<div class="container mt-5 text-center" style="max-width: 400px;">
-    <div class="card shadow-sm p-4">
-        <div class="spinner-border text-danger mb-3" role="status"></div>
-        <h4>Signing Out Safely...</h4>
-        <p class="text-muted small">Please wait while your secure session tokens are cleared.</p>
-    </div>
+<div class="p-4">
+    <p>Signing out... Please wait.</p>
 </div>
+
+@code {
+    [Inject] 
+    private NavigationManager Navigation { get; set; } = default!;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // forceLoad: true forces a raw browser network post back to the server,
+            // taking you safely out of the active Blazor circuit pipeline.
+            Navigation.NavigateTo("/api/auth/logout", forceLoad: true);
+        }
+    }
+}
