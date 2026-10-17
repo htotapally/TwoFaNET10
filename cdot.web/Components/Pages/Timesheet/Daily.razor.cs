@@ -15,16 +15,26 @@ namespace cdotweb.Pages.Timesheet
     public class DailyBase : ComponentBase
     {
         [Inject] protected ISender Mediator { get; set; } = default!;
+        [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+        [Inject] private HttpClient Http { get; set; } = default!;
 
-        [Inject]
-        private AuthenticationStateProvider AuthStateProvider { get; set; }
+        private DateTime _selectedDate = DateTime.Today;
 
-        [Inject]
-        private HttpClient Http { get; set; }
+        // 🌟 THE FIX: Intercept change tracking loops smoothly inside a backing property block definition!
+        protected DateTime SelectedDate
+        {
+            get => _selectedDate;
+            set
+            {
+                if (_selectedDate != value)
+                {
+                    _selectedDate = value;
+                    // Fire and forget asynchronous loading task safely to unblock UI thread execution
+                    InvokeAsync(async () => await LoadTimeEntriesForSelectedDateAsync());
+                }
+            }
+        }
 
-        protected DateTime SelectedDate { get; set; } = DateTime.Today;
-
-        // 🔄 UPDATED: Binds your layout loop directly onto your live table class type
         protected List<TimeEntry> DailyEntries { get; set; } = new();
 
         protected FilterLookupContainerDto Lookups { get; set; } = new(
@@ -34,12 +44,45 @@ namespace cdotweb.Pages.Timesheet
         protected override async Task OnInitializedAsync()
         {
             Lookups = await Mediator.Send(new GetFilterLookupsQuery());
-            DailyEntries = new List<TimeEntry>();
-            AddNewRow();
+            await LoadTimeEntriesForSelectedDateAsync(); // 🌟 Load on startup
+        }
+
+        // 🌟 THE CORE FETCH LAYER: Resolves backend records or falls back to an empty tracking placeholder row
+        protected async Task LoadTimeEntriesForSelectedDateAsync()
+        {
+            DailyEntries = null; // Forces your razor UI table to display the loading spinner immediately
+            StateHasChanged();
+
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+            try
+            {
+                string formattedDate = _selectedDate.ToString("yyyy-MM-dd");
+                var history = await Http.GetFromJsonAsync<List<TimeEntry>>($"/api/time-entries/{formattedDate}/{currentUserId}");
+
+                if (history != null && history.Any())
+                {
+                    DailyEntries = history;
+                }
+                else
+                {
+                    DailyEntries = new List<TimeEntry>();
+                    AddNewRow(); // Add empty row if database has no records for this date
+                }
+            }
+            catch (Exception)
+            {
+                DailyEntries = new List<TimeEntry>();
+                AddNewRow();
+            }
+
+            StateHasChanged();
         }
 
         protected void AddNewRow()
         {
+            DailyEntries ??= new List<TimeEntry>();
             DailyEntries.Add(new TimeEntry
             {
                 EntryDate = SelectedDate,
@@ -47,7 +90,7 @@ namespace cdotweb.Pages.Timesheet
                 Status = "Draft",
                 HoursWorked = 0,
                 VehicleUse = "0",
-                ProjectId = null,
+                ProjectId = string.Empty, // Match Required model configurations safely
                 Section = null,
                 Task = null,
                 Comments = "",
@@ -59,7 +102,7 @@ namespace cdotweb.Pages.Timesheet
 
         protected void RemoveRow(TimeEntry targetRow)
         {
-            if (DailyEntries.Contains(targetRow))
+            if (DailyEntries != null && DailyEntries.Contains(targetRow))
             {
                 DailyEntries.Remove(targetRow);
                 StateHasChanged();
@@ -68,17 +111,26 @@ namespace cdotweb.Pages.Timesheet
 
         protected decimal CalculateGrandTotal()
         {
-            return DailyEntries.Sum(r => r.HoursWorked);
+            // Force LINQ to evaluate and sum the rows strictly as a decimal sequence layout pass
+            return DailyEntries?.Sum(r => (decimal)r.HoursWorked) ?? 0.00m;
         }
+
 
         protected async Task SaveDailyTimeAsync()
         {
+            if (DailyEntries == null || !DailyEntries.Any()) return;
+
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
             string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
-            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
+            // Enforce date synchronization down onto row properties before flushing values to table indices
+            foreach (var entry in DailyEntries)
+            {
+                entry.EntryDate = SelectedDate;
+                entry.UserId = currentUserId;
+            }
 
-            // Hit the direct minimal endpoint over HTTP
+            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
             var response = await Http.PostAsJsonAsync("/api/time-entries", commandRequest);
 
             if (response.IsSuccessStatusCode)
@@ -87,6 +139,8 @@ namespace cdotweb.Pages.Timesheet
                 if (isSaved)
                 {
                     System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES VIA DIRECT ENDPOINT ===");
+                    // Refresh data after save completes to fetch database-generated tracking IDs
+                    await LoadTimeEntriesForSelectedDateAsync();
                 }
             }
         }

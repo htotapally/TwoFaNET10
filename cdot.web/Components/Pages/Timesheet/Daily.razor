@@ -6,7 +6,7 @@
 @inject IJSRuntime JSRuntime
 
 <div class="container-fluid px-4 py-3">
-    
+
     <!-- Header Title Block -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
@@ -15,11 +15,12 @@
         </div>
     </div>
 
-    <!-- 🎨 CLEAN DATE SELECTOR: All heavy width, border, and background attributes moved to site.css -->
+    <!-- Date Selector Bar -->
     <div class="card cdot-card cdot-filter-bar border shadow-sm px-3 py-1 mb-3 w-100">
         <div class="cdot-calendar-box">
             <label class="form-label text-dark small fw-bold text-uppercase mb-0">Date of Time Entry</label>
-            <input type="date" class="form-control form-control-sm bg-white mt-1" @bind="SelectedDate" />
+            <!-- 🌟 RETAINED BINDING: Invokes the custom setter in DailyBase.cs to dynamically fetch historical data on date change -->
+            <input type="date" class="form-control form-control-sm bg-white mt-1" @bind="SelectedDate" @bind:format="yyyy-MM-dd" />
         </div>
     </div>
 
@@ -46,8 +47,8 @@
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
-                                    <div class="spinner-border spinner-border-sm" role="status"></div>
-                                    Loading filter datasets...
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    Loading filter datasets and historical time entries...
                                 </td>
                             </tr>
                         }
@@ -63,7 +64,7 @@
                         {
                             @foreach (var row in DailyEntries)
                             {
-                                <tr>
+                                <tr @key="row">
                                     <td class="p-1">
                                         <select class="form-select form-select-sm">
                                             <option value="">-- Select --</option>
@@ -132,20 +133,17 @@
         <!-- Card Footer Summary -->
         <div class="card-footer bg-light p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
-
-                <!-- 🔬 BROWSER CONSOLE DIAGNOSTIC: Bypasses Visual Studio to log directly to the F12 tab -->
-                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" 
+                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase"
                         type="button"
-                        @onclick='AddNewRow'>
+                        @onclick="AddNewRow">
                     ➕ Add New Entry Test
                 </button>
-
                 <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" disabled="@(!DailyEntries?.Any() ?? true)" @onclick="SaveDailyTimeAsync">💾 Save Entries</button>
             </div>
             <hr class="border-secondary-subtle my-2" />
             <div class="d-flex align-items-center">
                 <p class="fw-bold text-secondary text-uppercase small font-monospace mb-0">
-                    Total Time Allocation for Shift: 
+                    Total Time Allocation for Shift:
                     <span class="badge bg-primary fs-6 ms-2 px-3 py-1.5 shadow-sm font-sans-serif">@CalculateGrandTotal() Hrs</span>
                 </p>
             </div>
