@@ -21,8 +21,6 @@ using Shared.Models;
 using Shared.Services;
 
 using TwoFaNET10.Endpoints;
-
-using TwoFaNET10.Extensions;
 using TwoFaNET10.Services;
 using TwoFaNET10.Shared.Models;
 
@@ -111,6 +109,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     });
 }
 
+/*
 void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
 {
     b.Services.AddScoped<IPasskeyService, PasskeyService>();
@@ -122,6 +121,23 @@ void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
         options.TimestampDriftTolerance = b.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
     });
 }
+*/
+
+void ConfigurePasskeyAuthentication(WebApplicationBuilder b)
+{
+    b.Services.AddScoped<IPasskeyService, PasskeyService>();
+    b.Services.AddFido2(options =>
+    {
+        // 🌟 THE FINALIZE FIX: Hardcode these exact matching tokens to guarantee 
+        // that the cryptographic signature verification loop sees a perfect match!
+        options.ServerDomain = "localhost";
+        options.ServerName = "TwoFaNET10"; // 🚀 Fixed to match your exact JSON string!
+        options.Origins = new HashSet<string> { "https://localhost:7272" }; // 🚀 Direct port assignment!
+        options.TimestampDriftTolerance = b.Configuration.GetValue<int>("Fido2:TimestampDriftTolerance", 300000);
+    });
+}
+
+
 
 void ConfigureEmailMessagingPipeline(WebApplicationBuilder b)
 {
@@ -154,11 +170,35 @@ void ConfigureStateAndHttpInfrastructure(WebApplicationBuilder b)
     b.Services.AddHttpContextAccessor();
     b.Services.AddScoped<ICurrentUserContext, CurrentUserContext>();
 
-    b.Services.AddScoped(sp => new HttpClient
+    // 🌟 FIXED: Automatically forwards active authentication cookies during background API transactions
+    b.Services.AddScoped(sp =>
     {
-        BaseAddress = new Uri("https://localhost:7272/")
+        var httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
+        var handler = new HttpClientHandler();
+
+        // Catch the active browser request cookies
+        var context = httpContextAccessor.HttpContext;
+        if (context != null && context.Request.Cookies.Count > 0)
+        {
+            handler.UseCookies = true;
+
+            // Extract the standard .AspNetCore.Identity.Application cookie
+            foreach (var cookie in context.Request.Cookies)
+            {
+                handler.CookieContainer.Add(
+                    new Uri("https://localhost:7272/"),
+                    new System.Net.Cookie(cookie.Key, cookie.Value)
+                );
+            }
+        }
+
+        return new HttpClient(handler)
+        {
+            BaseAddress = new Uri("https://localhost:7272/")
+        };
     });
 }
+
 
 void ConfigureBlazorAndControllers(WebApplicationBuilder b)
 {
