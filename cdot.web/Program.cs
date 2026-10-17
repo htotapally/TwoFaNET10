@@ -20,6 +20,8 @@ using Microsoft.Extensions.Options;
 using Shared.Models;
 using Shared.Services;
 
+using TwoFaNET10.Endpoints;
+
 using TwoFaNET10.Extensions;
 using TwoFaNET10.Services;
 using TwoFaNET10.Shared.Models;
@@ -235,12 +237,14 @@ void ConfigureEndpointMappings(WebApplication appInstance)
        .AddInteractiveServerRenderMode();
 
     // 2. Base framework infrastructure mappings
-    appInstance.MapAccountEndpoints();
-    appInstance.MapAuthEndpoints();
+    // appInstance.MapAccountEndpoints();
+    // appInstance.MapAuthEndpoints();
+    appInstance.MapAuthenticationEndpoints();
     appInstance.MapPasskeyEndpoints();
 
     // 3. Mount your User endpoints here (It safely applies the filter group internally)
     appInstance.MapUserEndpoints();
+    appInstance.MapTimeEntryEndpoints();
 }
 
 

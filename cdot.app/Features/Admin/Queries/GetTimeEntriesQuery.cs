@@ -4,31 +4,11 @@ using MediatR;
 
 using Microsoft.EntityFrameworkCore;
 
+using Shared.Models;
+
 namespace cdotapp.Features.Admin.Queries;
 
 public record GetTimeEntriesQuery : IRequest<List<TimeEntryDto>>;
-
-public record TimeEntryDto(
-    int TimeEntryId,
-    DateTime EntryDate,
-    string UserId,
-    string ProjectId,
-    string? Section,
-    string? Task,
-    string? Subtask,
-    string? VehicleUse,
-    decimal HoursWorked,
-    decimal OtHoursWorked,
-    string? Comments,
-    DateTime DateTimeEntered,
-    DateTime? DateSubmitted,
-    DateTime? DateApproved,
-    string? ApprovedBy,
-    string? AdminComments,
-    string? Status
-);
-
-
 
 public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<GetTimeEntriesQuery, List<TimeEntryDto>>
 {
@@ -37,25 +17,26 @@ public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<Get
         return await db.TimeEntries
             .AsNoTracking()
             .OrderByDescending(t => t.EntryDate)
-            .Select(t => new TimeEntryDto(
-                t.TimeEntryId,
-                t.EntryDate,
-                t.UserId,
-                t.ProjectId,
-                t.Section,
-                t.Task,
-                t.Subtask,
-                t.VehicleUse,
-                t.HoursWorked,
-                t.OtHoursWorked,
-                t.Comments,
-                t.DateTimeEntered,
-                t.DateSubmitted,
-                t.DateApproved,
-                t.ApprovedBy,
-                t.AdminComments,
-                t.Status
-            ))
+            .Select(t => new TimeEntryDto
+            {
+                TimeEntryId = t.TimeEntryId,
+                EntryDate = t.EntryDate,
+                UserId = t.UserId,
+                ProjectId = t.ProjectId,
+                Section = t.Section,
+                Task = t.Task,
+                Subtask = t.Subtask,
+                VehicleUse = t.VehicleUse,
+                HoursWorked = t.HoursWorked,
+                OtHoursWorked = t.OtHoursWorked,
+                Comments = t.Comments,
+                DateTimeEntered = t.DateTimeEntered,
+                DateSubmitted = t.DateSubmitted,
+                DateApproved = t.DateApproved,
+                ApprovedBy = t.ApprovedBy,
+                AdminComments = t.AdminComments,
+                Status = t.Status
+            })
             .ToListAsync(cancellationToken);
     }
 }
