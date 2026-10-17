@@ -2,9 +2,12 @@
 @rendermode @(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Net.Http.Json
+@using Microsoft.AspNetCore.Http
 @inject HttpClient Http
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+
 
 <div class="container mt-5" style="max-width: 600px;">
     <div class="card shadow">
@@ -72,26 +75,61 @@
 
         try
         {
-            // 1. Fetch challenge configuration options parameters from our minimal endpoint
-            var optionsResponse = await Http.PostAsync("api/passkey/register-options", null);
-            if (!optionsResponse.IsSuccessStatusCode) 
-                throw new Exception($"Options API tracking mismatch: {optionsResponse.ReasonPhrase}");
+            using var optionsRequest = new HttpRequestMessage(HttpMethod.Post, "api/passkey/register-options");
 
-            var optionsData = await optionsResponse.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            var httpContext = HttpContextAccessor.HttpContext;
+            if (httpContext != null && httpContext.Request.Headers.TryGetValue("Cookie", out var cookieHeader))
+            {
+                optionsRequest.Headers.Add("Cookie", cookieHeader.ToString());
+            }
+
+            var optionsResponse = await Http.SendAsync(optionsRequest);
+            
+            if (!optionsResponse.IsSuccessStatusCode) 
+                throw new Exception($"Options API tracking mismatch: {optionsResponse.StatusCode} - {optionsResponse.ReasonPhrase}");
+
+            // 🌟 STEP 1: Read the response strictly as a raw JSON string to preserve the FIDO2 schema structure
+            string rawOptionsJson = await optionsResponse.Content.ReadAsStringAsync();
+
+            // 🌟 STEP 2: Parse the string context cleanly on the server to normalize it
+            using var jsonDocument = System.Text.Json.JsonDocument.Parse(rawOptionsJson);
+            var rootElement = jsonDocument.RootElement;
+            
+            System.Text.Json.JsonElement finalizedOptionsPayload;
+
+            // 🌟 STEP 3: If the object serialization doesn't contain the root "publicKey" node, automatically wrap it!
+            if (!rootElement.TryGetProperty("publicKey", out _))
+            {
+                var wrappedObject = new { publicKey = rootElement };
+                string wrappedJson = System.Text.Json.JsonSerializer.Serialize(wrappedObject);
+                using var wrappedDocument = System.Text.Json.JsonDocument.Parse(wrappedJson);
+                finalizedOptionsPayload = wrappedDocument.RootElement.Clone();
+            }
+            else
+            {
+                finalizedOptionsPayload = rootElement.Clone();
+            }
 
             StatusMessage = "👉 Action Required: Please verify your biometric configuration parameters on your physical device prompt screen now (Windows Hello / Security Key)...";
             StatusClass = "alert-warning";
             StateHasChanged();
 
-            // 2. Invoke our JS wrapper to open up native Windows Hello or TouchID prompt boxes
-            var deviceAssertionResult = await JS.InvokeAsync<System.Text.Json.JsonElement>("passkeyInterop.register", optionsData);
+            // 🌟 STEP 4: Pass the perfectly normalized object structure straight into your JavaScript interop block
+            var deviceAssertionResult = await JS.InvokeAsync<System.Text.Json.JsonElement>("passkeyInterop.register", finalizedOptionsPayload);
 
             StatusMessage = "Cryptographic signature validated! Transmitting credentials parameters to storage context...";
             StatusClass = "alert-info";
             StateHasChanged();
 
-            // 3. Post verification payload directly back to the database verification pipeline
-            var verificationResponse = await Http.PostAsJsonAsync("api/passkey/register-credential", deviceAssertionResult);
+            using var verificationRequest = new HttpRequestMessage(HttpMethod.Post, "api/passkey/register-credential");
+            verificationRequest.Content = JsonContent.Create(deviceAssertionResult);
+
+            if (httpContext != null && httpContext.Request.Headers.TryGetValue("Cookie", out var verificationCookieHeader))
+            {
+                verificationRequest.Headers.Add("Cookie", verificationCookieHeader.ToString());
+            }
+
+            var verificationResponse = await Http.SendAsync(verificationRequest);
             
             if (verificationResponse.IsSuccessStatusCode)
             {

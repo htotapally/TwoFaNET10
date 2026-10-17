@@ -187,7 +187,6 @@ public class PasskeyService(
         }
     }
 
-    /*
     public async Task<List<StoredCredential>> GetUserCredentialsAsync(string userId) =>
         await db.StoredCredentials
             .Where(c => c.UserId == userId)
@@ -204,7 +203,6 @@ public class PasskeyService(
         await db.SaveChangesAsync();
         return true;
     }
-    */
 
     private ISession Session =>
         httpContextAccessor.HttpContext?.Session

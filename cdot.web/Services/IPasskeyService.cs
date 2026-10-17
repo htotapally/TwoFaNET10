@@ -19,7 +19,7 @@ public interface IPasskeyService
     Task<(bool Success, string UserId, string Error)> MakeAssertionAsync(
         AuthenticatorAssertionRawResponse assertionResponse);
 
-    //Task<List<StoredCredential>> GetUserCredentialsAsync(string userId);
+    Task<List<StoredCredential>> GetUserCredentialsAsync(string userId);
 
-    //Task<bool> DeleteCredentialAsync(int credentialId, string userId);
+    Task<bool> DeleteCredentialAsync(int credentialId, string userId);
 }

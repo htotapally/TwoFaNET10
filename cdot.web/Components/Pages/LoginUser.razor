@@ -9,14 +9,14 @@
 
 <div class="container mt-5" style="max-width: 500px;">
     
-    <!-- 🌟 Card handles its own top rounding natively since title is in global navigation layout -->
+    <!-- Card handles its own top rounding natively since title is in global navigation layout -->
     <div class="card shadow-sm" style="border-radius: 8px;">
         <div class="card-header bg-light py-3 border-bottom text-center">
             <h2 class="h5 mb-0 text-secondary fw-bold">🛡️ Secure System Access Authorization</h2>
         </div>
         <div class="card-body p-4">
 
-            <!-- 🌟 FIXED: Native form elements map directly to your endpoint routing addresses -->
+            <!-- Native form elements map directly to your endpoint routing addresses -->
             <form action="@(ShowTwoFactorScreen ? "/api/auth/login-2fa-form" : "/api/auth/login")" method="post" autocomplete="off">
 
                 @if (!ShowTwoFactorScreen)
@@ -24,17 +24,27 @@
                     <!-- PANEL 1: PASSWORD ENTRY FIELDS -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-secondary">Email Address / Username</label>
-                        <!-- 'name="email"' links perfectly up with your MapPost("login") minimal endpoint parameters -->
-                        <input type="email" name="email" value="@LoginModel.Email" class="form-control" placeholder="name@example.com" autocomplete="new-password" required />
+                     <input type="email" 
+                               name="email" 
+                               @bind-value="LoginModel.Email" 
+                               @bind-value:event="oninput" 
+                               class="form-control" 
+                               placeholder="name@example.com" 
+                               autocomplete="new-password" 
+                               required />                        
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-secondary">Password</label>
-                        <!-- 'name="password"' links perfectly up with your MapPost("login") minimal endpoint parameters -->
                         <input type="password" name="password" class="form-control" autocomplete="new-password" required />
                     </div>
                     
                     <button type="submit" class="btn w-100 py-2 fw-bold" style="background-color: #00A3E0; border-color: #00A3E0; color: #061A33 !important;">
                         Sign In
+                    </button>
+
+                    <!-- 🌟 MOVED INSIDE PANEL 1: This hides the button cleanly when the email 2FA screen triggers! -->
+                    <button type="button" class="btn btn-outline-secondary w-100 py-2 mt-2 fw-bold" @onclick="LoginWithPasskey">
+                        🔑 Sign In with Passkey / Device Key
                     </button>
                     
                     <div class="text-center mt-4 pt-3 border-top">
@@ -56,7 +66,6 @@
 
                     <div class="mb-3">
                         <label class="form-label font-weight-bold">Verification Token Code</label>
-                        <!-- 'name="TwoFactorCode"' links perfectly up with your MapPost("login-2fa-form") parameters -->
                         <input type="text" name="TwoFactorCode" class="form-control text-center text-monospace font-weight-bold" style="font-size: 1.5rem; letter-spacing: 4px;" placeholder="000000" maxlength="6" autofocus autocomplete="one-time-code" required />
                     </div>
                     

@@ -5,7 +5,7 @@ using Shared.Models;
 
 using TwoFaNET10.Services;
 
-namespace TwoFaNET10.Extensions;
+namespace cdotweb.Endpoints;
 
 public static class PasskeyEndpoints
 {
@@ -13,21 +13,23 @@ public static class PasskeyEndpoints
     {
         var group = app.MapGroup("api/passkey");
 
+        // Inside PasskeyEndpoints.cs -> MapPasskeyEndpoints()
         group.MapPost("register-options", async (
             HttpContext context,
             IPasskeyService passkeyService,
             UserManager<ApplicationUser> userManager) =>
         {
-            if (context.User.Identity is not { IsAuthenticated: true })
-                return Results.Unauthorized();
-
-            var user = await userManager.FindByNameAsync(context.User.Identity.Name!);
+            var user = await userManager.FindByNameAsync(context.User.Identity!.Name!);
             if (user == null) return Results.BadRequest("User session profile not found.");
 
             var options = await passkeyService.GetAttestationOptionsAsync(user);
+
+            // Store options in session for later verification pass
             context.Session.SetString("fido2.registerOptions", options.ToJson());
 
-            return Results.Ok(options);
+            // 🌟 THE FIX: Return the options string using the raw JSON content type 
+            // so it doesn't get nested or converted incorrectly by the endpoint serialization engine
+            return Results.Content(options.ToJson(), "application/json");
         });
 
         group.MapPost("register-credential", async (

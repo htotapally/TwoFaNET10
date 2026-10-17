@@ -71,24 +71,6 @@ namespace cdotweb.Pages.Timesheet
             return DailyEntries.Sum(r => r.HoursWorked);
         }
 
-        /*
-        protected async Task SaveDailyTimeAsync()
-        {
-            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-            var user = authState.User;
-
-            string currentUserId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
-            bool isSaved = await Mediator.Send(commandRequest);
-
-            if (isSaved)
-            {
-                System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES TABLE ===");
-            }
-        }
-        */
-
         protected async Task SaveDailyTimeAsync()
         {
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
