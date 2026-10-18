@@ -14,6 +14,82 @@ function bytesToBase64Url(buffer) {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
+// Inside your wwwroot/js/passkeyInterop.js file
+
+// 🌟 THE UTILITY CURE: Translates standard base64 strings into pristine Base64Url formatting!
+function toBase64Url(base64String) {
+    return base64String
+        .replace(/\+/g, '-') // Swap plus signs out for hyphens
+        .replace(/\//g, '_') // Swap forward slashes out for underscores
+        .replace(/=/g, '');  // Strip out standard trailer padding symbols entirely
+}
+
+async function initiatePasskeyLogin(buttonElement) {
+    try {
+        buttonElement.disabled = true;
+        
+        const emailInput = document.querySelector('input[type="email"]');
+        if (!emailInput || !emailInput.value) {
+            alert("Please enter your email address first.");
+            buttonElement.disabled = false;
+            return;
+        }
+
+        // Fetch options mapping parameters via string template query filters
+        const optionsResponse = await fetch(`/api/auth/passkey-login-options?email=${encodeURIComponent(emailInput.value)}`, { method: 'POST' });
+        if (!optionsResponse.ok) throw new Error("Failed to load credential challenge criteria from server.");
+        
+        const options = await optionsResponse.json();
+
+        // Reconstitute incoming challenge buffers safely
+        options.challenge = Uint8Array.from(atob(options.challenge.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        if (options.allowCredentials) {
+            options.allowCredentials.forEach(c => {
+                c.id = Uint8Array.from(atob(c.id.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+            });
+        }
+
+        // Trigger native biometric dialog selection window popup pass
+        const assertion = await navigator.credentials.get({ publicKey: options });
+
+        // 🌟 FIXED: Map the binary arrays to the precise cryptographic Base64Url parameters the backend requires!
+        const assertionPayload = {
+            id: toBase64Url(assertion.id),
+            rawId: toBase64Url(btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.rawId)))),
+            type: assertion.type,
+            response: {
+                authenticatorData: toBase64Url(btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.response.authenticatorData)))),
+                clientDataJSON: toBase64Url(btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.response.clientDataJSON)))),
+                signature: toBase64Url(btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.response.signature)))),
+                userHandle: assertion.response.userHandle ? toBase64Url(btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.response.userHandle)))) : null
+            }
+        };
+
+        // Package and submit the form parameters payload statelessly over HTTP POST
+        const formData = new FormData();
+        formData.append("assertionJsonPayload", JSON.stringify(assertionPayload));
+        formData.append("loginChallenge", btoa(String.fromCharCode.apply(null, options.challenge)));
+
+        const submitResponse = await fetch('/api/auth/passkey-login-form-post', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (submitResponse.redirected) {
+            window.location.href = submitResponse.url;
+        } else {
+            const errorData = await submitResponse.json();
+            alert("Passkey match failed: " + (errorData.error || "Verification mismatch."));
+            buttonElement.disabled = false;
+        }
+
+    } catch (error) {
+        console.error("Passkey Execution Intercept Error:", error);
+        alert("Authentication failed: " + error.message);
+        buttonElement.disabled = false;
+    }
+}
+
 // 2. Main Interop Handshake Methods Object Definition
 window.passkeyInterop = {
     register: async function (optionsObj) {

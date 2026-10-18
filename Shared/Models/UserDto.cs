@@ -7,4 +7,8 @@ public record UserDto(
     string? Email,
     bool TwoFactorEnabled,
     DateTime? CreatedAt
-);
+)
+{
+    // Adding this allows frameworks and curly brace initializers {} to work seamlessly
+    public UserDto() : this(default!, default, default, default, default, default) { }
+}

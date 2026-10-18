@@ -1,0 +1,36 @@
+﻿<!-- 🌟 THE CURE: Revert to the BlazorWebAssembly SDK to wake up the client-side browser background compilers! -->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<!-- 🚀 CRITICAL HYBRID SETTING: Tells the .NET 10 compilation framework that this is a 
+		     decoupled client asset bundle package, NOT an independent server executable application! -->
+		<NoDefaultLaunchSettings>true</NoDefaultLaunchSettings>
+		<StaticWebAssetsEnabled>true</StaticWebAssetsEnabled>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Core authorization wrapper dependency for your DailyBase AuthStateProvider calls -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.13" />
+
+		<!-- Restores Forms, Routing, and Web component namespaces to your library folder space -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.13" />
+
+		<!-- 🌟 THE KEY INCLUSION: Pulls down the required WebAssembly browser startup engines, 
+		     allowing your client-side Program.cs file to build and execute cleanly inside the browser! -->
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.13" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\cdot.app\cdotapp.csproj" />
+		<ProjectReference Include="..\CdotOrData\CdotOrData.csproj" />
+		<ProjectReference Include="..\Shared\Shared.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Folder Include="wwwroot\" />
+	</ItemGroup>
+
+</Project>

@@ -1,9 +1,9 @@
-﻿using cdotapp.Features.TimeEntries.Commands;
-using cdotapp.Features.TimeEntries.Queries;
+﻿using CdotOrData.Entities;
 
-using MediatR;
+using Infrastructure.Data;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace cdotweb.Endpoints
 {
@@ -13,17 +13,69 @@ namespace cdotweb.Endpoints
         {
             var group = app.MapGroup("/api/time-entries");
 
-            group.MapPost("/", async ([FromBody] SaveDailyTimeEntriesCommand command, IMediator mediator) =>
+            // 🌟 1. STATEMENET POST HANDLER: Commits multiple daily timesheet rows directly down to SQL Server!
+            group.MapPost("/", async (
+                [FromBody] List<TimeEntry> entries,
+                [FromServices] ImirsDbContext dbContext) =>
             {
-                bool isSaved = await mediator.Send(command);
-                return Results.Ok(isSaved);
-            });
+                if (entries == null || !entries.Any()) return Results.Ok(false);
 
-            group.MapGet("/{date}/{userId}", async (DateTime date, string userId, IMediator mediator) =>
+                try
+                {
+                    // Extract core routing filtering parameters from the initial row allocation pass
+                    var targetDate = entries.First().EntryDate;
+                    var targetUserId = entries.First().UserId;
+
+                    // 1. Fetch and scrub out any pre-existing historical database rows for this user/date combination
+                    var existingRecords = await dbContext.TimeEntries
+                        .Where(e => e.EntryDate.Date == targetDate.Date && e.UserId == targetUserId)
+                        .ToListAsync();
+
+                    if (existingRecords.Any())
+                    {
+                        dbContext.TimeEntries.RemoveRange(existingRecords);
+                    }
+
+                    // 2. Insert the fresh, newly adjusted incoming timesheet array logs matrix
+                    foreach (var entry in entries)
+                    {
+                        // Clean out identity primary keys to ensure database auto-increment generation passes cleanly
+                        entry.TimeEntryId = 0;
+                        await dbContext.TimeEntries.AddAsync(entry);
+                    }
+
+                    // 3. Persist transaction tracks down onto your disk drive tables instantly
+                    await dbContext.SaveChangesAsync();
+                    return Results.Ok(true);
+                }
+                catch (Exception)
+                {
+                    return Results.Ok(false);
+                }
+            })
+            .RequireAuthorization()
+            .WithName("SaveDailyTimeEntriesApi")
+            .WithSummary("Saves updated daily timesheet matrix items")
+            .WithDescription("Scrubs out conflicting historic shift entries and saves fresh allocation rows straight to the SQL tables.");
+
+            // 🌟 2. STATEMENT GET HANDLER: Extracts historical shift entries statelessly from your database query
+            group.MapGet("/{date}/{userId}", async (
+                DateTime date,
+                string userId,
+                [FromServices] ImirsDbContext dbContext) =>
             {
-                var results = await mediator.Send(new GetDailyTimeEntriesQuery(date, userId));
+                // Pulls data straight from your Entity Framework context in memory without middleman brokers!
+                var results = await dbContext.TimeEntries
+                    .Where(e => e.EntryDate.Date == date.Date && e.UserId == userId)
+                    .OrderBy(e => e.TimeEntryId)
+                    .ToListAsync();
+
                 return Results.Ok(results);
-            });
+            })
+            .RequireAuthorization()
+            .WithName("GetDailyTimeEntriesApi")
+            .WithSummary("Retrieves a user's logged daily time allocations")
+            .WithDescription("Queries direct database tables for records matching the exact filter parameter properties sequence.");
         }
     }
 }

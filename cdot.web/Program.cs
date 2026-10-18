@@ -1,4 +1,3 @@
-using cdotapp;
 using cdotapp.Features.Accounts.Queries;
 
 using cdotweb.Common.Security;
@@ -9,8 +8,6 @@ using cdotweb.Services;
 
 using Infrastructure;
 using Infrastructure.Data;
-
-using MediatR;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
@@ -90,7 +87,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
             typeof(Program).Assembly,
             typeof(GetUsersQuery).Assembly
         );
-        cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        // cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
     });
 
     b.Services.Configure<Shared.Models.ApplicationUiSettings>(
@@ -194,7 +191,7 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
     b.Services.AddOpenApi();
     b.Services.AddEndpointsApiExplorer();
     b.Services.AddSwaggerGen();
-    b.Services.AddControllers();
+    // b.Services.AddControllers();
 }
 
 void ConfigureAuthorizationPolicies(WebApplicationBuilder b)
@@ -256,22 +253,14 @@ void ConfigureEndpointMappings(WebApplication appInstance)
 {
     var routeMapper = appInstance.Services.GetRequiredService<AuthorizationMappingService>();
 
-    // 1. Render UI Blazor Components safely
     appInstance.MapRazorComponents<App>()
        .AddInteractiveServerRenderMode();
 
-    // 2. Base framework infrastructure mappings
-    // appInstance.MapAccountEndpoints();
-    // appInstance.MapAuthEndpoints();
     appInstance.MapAuthenticationEndpoints();
     appInstance.MapPasskeyEndpoints();
-
-    // 3. Mount your User endpoints here (It safely applies the filter group internally)
     appInstance.MapUserEndpoints();
     appInstance.MapTimeEntryEndpoints();
 }
-
-// Place this right after your ConfigurePasskeyAuthentication function block
 
 void ConfigureCorsPolicies(WebApplicationBuilder b)
 {

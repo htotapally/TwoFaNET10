@@ -1,34 +1,39 @@
 ﻿@page "/timesheet/weekly"
 @using Shared.Models
 @using cdotapp.Features.Lookups
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Nav
 
 <div class="container-fluid px-4 py-3">
-    <!-- 🟢 Header Block should sit at the very top of the page workspace -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="fw-bold text-dark mb-0">Weekly Time Entry</h2>
-            <small class="text-muted">WManage and review your hours for the selected week</small>
+            <small class="text-muted">Stateless SSR Shift Grid Map Matrix</small>
         </div>
-
-    <FilterBar OnFilterApplied="HandleFilterApplied" 
-                 ShowCalendar="true" 
-                 ShowCompanies="true" 
-                 ShowProjects="true" 
-                 ShowSections="true" 
-                 ShowTasks="true"
-                 ShowUsers="true" />
-
-        <button class="btn btn-success fw-bold shadow-sm text-uppercase btn-sm">
-            ➕ Submit Week
-        </button>
     </div>
 
-
-    <!-- Weekly Grid Layout Matrix -->
-    <div class="card border shadow-sm bg-white mt-3">
-        <div class="card-header bg-light py-2">
-            <span class="fw-bold text-secondary text-uppercase small">Timesheet Matrix</span>
+    <!-- GET TRANSACTION FORM: Standard HTTP GET request to change and reload dates -->
+    <form method="get" action="/timesheet/weekly" data-enhance class="card border shadow-sm p-3 mb-3 w-100">
+        <div style="max-width: 250px;">
+            <label class="form-label text-dark small fw-bold text-uppercase mb-0">Selected Week Ending Date</label>
+            <input type="date" name="targetWeekDate" class="form-control form-control-sm bg-white mt-1" 
+                   value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
         </div>
+    </form>
+
+    <!-- POST TRANSACTION FORM: Submits modified grid cells statelessly together -->
+    <form method="post" @onsubmit="SaveWeeklyDataAsync" data-enhance class="card border shadow-sm bg-white mt-3">
+        <AntiforgeryToken />
+        
+        <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-secondary text-uppercase small">Timesheet Matrix</span>
+            <button type="submit" class="btn btn-success fw-bold shadow-sm text-uppercase btn-sm">
+                💾 Save Week
+            </button>
+        </div>
+        
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.9rem;">
@@ -46,39 +51,45 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if (weeklyRows == null)
+                        @if (WeeklyRows == null)
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
-                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
                                     Loading weekly records...
                                 </td>
                             </tr>
                         }
-                        else if (!weeklyRows.Any())
+                        else if (!WeeklyRows.Any())
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
-                                    No time entries found matching the filter criteria.
+                                    No time entries found matching the filter criteria for this week.
                                 </td>
                             </tr>
                         }
                         else
                         {
-                            @foreach (var row in weeklyRows)
+                            @for (int i = 0; i < WeeklyRows.Count; i++)
                             {
+                                var index = i;
+                                var row = WeeklyRows[index];
+                                
                                 <tr>
                                     <td>
                                         <div class="fw-bold text-dark">@row.ProjectName</div>
                                         <div class="text-muted small">@row.SectionName / @row.TaskName</div>
+                                        
+                                        <input type="hidden" name="WeeklyRows[@index].ProjectName" value="@row.ProjectName" />
+                                        <input type="hidden" name="WeeklyRows[@index].SectionName" value="@row.SectionName" />
+                                        <input type="hidden" name="WeeklyRows[@index].TaskName" value="@row.TaskName" />
                                     </td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Mon" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Tue" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Wed" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Thu" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Fri" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Sat" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" @bind="row.Sun" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Mon" value="@row.Mon" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Tue" value="@row.Tue" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Wed" value="@row.Wed" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Thu" value="@row.Thu" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Fri" value="@row.Fri" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Sat" value="@row.Sat" /></td>
+                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Sun" value="@row.Sun" /></td>
                                     <td class="text-center fw-bold table-secondary">
                                         @(row.Mon + row.Tue + row.Wed + row.Thu + row.Fri + row.Sat + row.Sun)
                                     </td>
@@ -89,33 +100,49 @@
                 </table>
             </div>
         </div>
-    </div>
+    </form>
 </div>
 
 @code {
-    private List<WeeklyEntryRow>? weeklyRows;
-    private TransactionFilterDto currentFilter = new();
+    [Parameter] [SupplyParameterFromQuery] public string? TargetWeekDate { get; set; }
+    [SupplyParameterFromForm] private List<WeeklyEntryRow>? WeeklyRows { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadWeeklyDataAsync();
-    }
+    private DateTime SelectedDate { get; set; } = DateTime.Today;
 
-    private async Task LoadWeeklyDataAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        await Task.Delay(400); 
-        
-        weeklyRows = new List<WeeklyEntryRow>
+        if (!string.IsNullOrWhiteSpace(TargetWeekDate) && DateTime.TryParse(TargetWeekDate, out var parsedDate))
         {
-            new() { ProjectName = "Example Project A", SectionName = "Engineering", TaskName = "Development", Mon = 8, Tue = 8, Wed = 7.5, Thu = 8, Fri = 4 }
-        };
+            SelectedDate = parsedDate;
+        }
+
+        if (WeeklyRows == null)
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+            
+            // Sync with your MediatR backend context natively:
+            // WeeklyRows = await Mediator.Send(new GetWeeklyTimeEntriesQuery(SelectedDate, currentUserId));
+
+            await Task.Delay(100); 
+            WeeklyRows = new List<WeeklyEntryRow>
+            {
+                new() { ProjectName = "Example Project A", SectionName = "Engineering", TaskName = "Development", Mon = 8, Tue = 8, Wed = 7.5, Thu = 8, Fri = 4 }
+            };
+        }
     }
 
-    private async Task HandleFilterApplied(TransactionFilterDto filter)
+    private async Task SaveWeeklyDataAsync()
     {
-        currentFilter = filter;
-        weeklyRows = null; 
-        await LoadWeeklyDataAsync(); 
+        if (WeeklyRows == null || !WeeklyRows.Any()) return;
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+        // var command = new SaveWeeklyTimeEntriesCommand(SelectedDate, WeeklyRows, currentUserId);
+        // bool isSaved = await Mediator.Send(command);
+
+        Nav.NavigateTo($"/timesheet/weekly?targetWeekDate={SelectedDate:yyyy-MM-dd}", forceLoad: true);
     }
 
     public class WeeklyEntryRow

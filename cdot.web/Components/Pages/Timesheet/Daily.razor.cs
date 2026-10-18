@@ -2,6 +2,7 @@
 
 using cdotapp.Features.Lookups;
 using cdotapp.Features.TimeEntries.Commands;
+using cdotapp.Features.TimeEntries.Queries; // 🌟 Ensure Queries namespace is imported
 
 using CdotOrData.Entities;
 
@@ -10,74 +11,103 @@ using MediatR;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace cdotweb.Pages.Timesheet
+namespace fdotwebapp.Pages.Timesheet
 {
     public class DailyBase : ComponentBase
     {
+        // 🌟 DI CLEANUP: Use MediatR directly on the server to optimize database operations!
         [Inject] protected ISender Mediator { get; set; } = default!;
         [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
-        [Inject] private HttpClient Http { get; set; } = default!;
+        [Inject] private NavigationManager Nav { get; set; } = default!;
 
-        private DateTime _selectedDate = DateTime.Today;
+        // Captures dates from the GET request URL bar queries string (?targetDate=yyyy-MM-dd)
+        [Parameter][SupplyParameterFromQuery] public string? TargetDate { get; set; }
 
-        // 🌟 THE FIX: Intercept change tracking loops smoothly inside a backing property block definition!
-        protected DateTime SelectedDate
-        {
-            get => _selectedDate;
-            set
-            {
-                if (_selectedDate != value)
-                {
-                    _selectedDate = value;
-                    // Fire and forget asynchronous loading task safely to unblock UI thread execution
-                    InvokeAsync(async () => await LoadTimeEntriesForSelectedDateAsync());
-                }
-            }
-        }
+        // 🌟 FORM BINDING LAYER: Collects all row parameters automatically from the POST context
+        [SupplyParameterFromForm] protected List<TimeEntry>? DailyEntries { get; set; }
 
-        protected List<TimeEntry> DailyEntries { get; set; } = new();
+        // Cascading request pipeline container to read specialized action button values
+        [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
+
+        protected DateTime SelectedDate { get; set; } = DateTime.Today;
 
         protected FilterLookupContainerDto Lookups { get; set; } = new(
             Companies: new(), Projects: new(), Sections: new(), Tasks: new(), Users: new()
         );
 
-        protected override async Task OnInitializedAsync()
+        protected override async Task OnParametersSetAsync()
         {
-            Lookups = await Mediator.Send(new GetFilterLookupsQuery());
-            await LoadTimeEntriesForSelectedDateAsync(); // 🌟 Load on startup
-        }
-
-        // 🌟 THE CORE FETCH LAYER: Resolves backend records or falls back to an empty tracking placeholder row
-        protected async Task LoadTimeEntriesForSelectedDateAsync()
-        {
-            DailyEntries = null; // Forces your razor UI table to display the loading spinner immediately
-            StateHasChanged();
-
-            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
-
-            try
+            // 1. Resolve selected shift date out of query strings
+            if (!string.IsNullOrWhiteSpace(TargetDate) && DateTime.TryParse(TargetDate, out var parsedDate))
             {
-                string formattedDate = _selectedDate.ToString("yyyy-MM-dd");
-                var history = await Http.GetFromJsonAsync<List<TimeEntry>>($"/api/time-entries/{formattedDate}/{currentUserId}");
+                SelectedDate = parsedDate;
+            }
 
-                if (history != null && history.Any())
-                {
-                    DailyEntries = history;
-                }
-                else
+            // 2. Fetch dropdown filter criteria cleanly in memory via MediatR
+            Lookups = await Mediator.Send(new GetFilterLookupsQuery());
+
+            // 3. If DailyEntries is null, it's an initial GET load, so pull history from SQL Server
+            if (DailyEntries == null)
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+                DailyEntries = await Mediator.Send(new GetDailyTimeEntriesQuery(SelectedDate, currentUserId));
+
+                if (DailyEntries == null || !DailyEntries.Any())
                 {
                     DailyEntries = new List<TimeEntry>();
-                    AddNewRow(); // Add empty row if database has no records for this date
+                    AddNewRow();
                 }
             }
-            catch (Exception)
+        }
+
+        protected async Task HandleFormSubmitAsync()
+        {
+            DailyEntries ??= new List<TimeEntry>();
+
+            if (HttpContext == null) return;
+
+            // Read which action button directed the POST transmission string
+            var formCollection = await HttpContext.Request.ReadFormAsync();
+            string actionValue = formCollection["action"]!;
+
+            if (actionValue == "add-row")
             {
-                DailyEntries = new List<TimeEntry>();
                 AddNewRow();
+                return;
             }
 
-            StateHasChanged();
+            if (actionValue.StartsWith("remove:"))
+            {
+                int indexToRemove = int.Parse(actionValue.Split(':')[1]);
+                if (indexToRemove >= 0 && indexToRemove < DailyEntries.Count)
+                {
+                    DailyEntries.RemoveAt(indexToRemove);
+                }
+                return;
+            }
+
+            if (actionValue == "save")
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+                foreach (var entry in DailyEntries)
+                {
+                    entry.EntryDate = SelectedDate;
+                    entry.UserId = currentUserId;
+                }
+
+                var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
+                bool isSaved = await Mediator.Send(commandRequest);
+
+                if (isSaved)
+                {
+                    // Clean Post-Redirect-Get pattern drops duplicate form post tokens
+                    Nav.NavigateTo($"/timesheet/daily?targetDate={SelectedDate:yyyy-MM-dd}", forceLoad: true);
+                }
+            }
         }
 
         protected void AddNewRow()
@@ -90,59 +120,15 @@ namespace cdotweb.Pages.Timesheet
                 Status = "Draft",
                 HoursWorked = 0,
                 VehicleUse = "0",
-                ProjectId = string.Empty, // Match Required model configurations safely
-                Section = null,
-                Task = null,
+                ProjectId = string.Empty,
                 Comments = "",
                 AdminComments = ""
             });
-
-            StateHasChanged();
-        }
-
-        protected void RemoveRow(TimeEntry targetRow)
-        {
-            if (DailyEntries != null && DailyEntries.Contains(targetRow))
-            {
-                DailyEntries.Remove(targetRow);
-                StateHasChanged();
-            }
         }
 
         protected decimal CalculateGrandTotal()
         {
-            // Force LINQ to evaluate and sum the rows strictly as a decimal sequence layout pass
             return DailyEntries?.Sum(r => (decimal)r.HoursWorked) ?? 0.00m;
-        }
-
-
-        protected async Task SaveDailyTimeAsync()
-        {
-            if (DailyEntries == null || !DailyEntries.Any()) return;
-
-            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
-
-            // Enforce date synchronization down onto row properties before flushing values to table indices
-            foreach (var entry in DailyEntries)
-            {
-                entry.EntryDate = SelectedDate;
-                entry.UserId = currentUserId;
-            }
-
-            var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
-            var response = await Http.PostAsJsonAsync("/api/time-entries", commandRequest);
-
-            if (response.IsSuccessStatusCode)
-            {
-                bool isSaved = await response.Content.ReadFromJsonAsync<bool>();
-                if (isSaved)
-                {
-                    System.Diagnostics.Debug.WriteLine("=== DATA SUCCESSFULLY WRITTEN TO TIMEENTRIES VIA DIRECT ENDPOINT ===");
-                    // Refresh data after save completes to fetch database-generated tracking IDs
-                    await LoadTimeEntriesForSelectedDateAsync();
-                }
-            }
         }
     }
 }

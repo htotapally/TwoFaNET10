@@ -1,9 +1,6 @@
 ﻿@page "/timesheet/daily"
-@namespace cdotweb.Pages.Timesheet
+@namespace fdotwebapp.Pages.Timesheet
 @inherits DailyBase
-@using Shared.Models
-@using cdotapp.Features.Lookups
-@inject IJSRuntime JSRuntime
 
 <div class="container-fluid px-4 py-3">
 
@@ -11,21 +8,23 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="fw-bold text-dark mb-0">Daily Time Entry</h2>
-            <small class="text-muted">Record detailed charge codes and hour splits for your shift</small>
+            <small class="text-muted">Stateless SSR Mode — Zero WebSocket Circuits</small>
         </div>
     </div>
 
-    <!-- Date Selector Bar -->
-    <div class="card cdot-card cdot-filter-bar border shadow-sm px-3 py-1 mb-3 w-100">
-        <div class="cdot-calendar-box">
+    <!-- Date Selector Bar (Triggers a stateless GET request on date modification) -->
+    <form method="get" action="/timesheet/daily" data-enhance class="card border shadow-sm p-3 mb-3 w-100">
+        <div style="max-width: 250px;">
             <label class="form-label text-dark small fw-bold text-uppercase mb-0">Date of Time Entry</label>
-            <!-- 🌟 RETAINED BINDING: Invokes the custom setter in DailyBase.cs to dynamically fetch historical data on date change -->
-            <input type="date" class="form-control form-control-sm bg-white mt-1" @bind="SelectedDate" @bind:format="yyyy-MM-dd" />
+            <input type="date" name="targetDate" class="form-control form-control-sm bg-white mt-1" 
+                   value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
         </div>
-    </div>
+    </form>
 
-    <!-- Timesheet Allocation Matrix Table Card -->
-    <div class="card border shadow-sm bg-white">
+    <!-- Timesheet Allocation Matrix Table Form -->
+    <form method="post" @onsubmit="HandleFormSubmitAsync" data-enhance class="card border shadow-sm bg-white">
+        <AntiforgeryToken />
+        
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.85rem;">
@@ -36,7 +35,7 @@
                             <th style="min-width: 150px;">Section</th>
                             <th style="min-width: 150px;">Task</th>
                             <th class="text-center" style="width: 90px;">Hours</th>
-                            <th>Comments (Editable)</th>
+                            <th>Comments</th>
                             <th style="min-width: 150px;">Admin Comments</th>
                             <th class="text-center" style="width: 110px;">Vehicle Use</th>
                             <th class="text-center" style="width: 60px;">Action</th>
@@ -47,8 +46,7 @@
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
-                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                                    Loading filter datasets and historical time entries...
+                                    Loading timesheet layout...
                                 </td>
                             </tr>
                         }
@@ -56,17 +54,24 @@
                         {
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted font-italic">
-                                    No rows added. Click "Add New Entry" below to start charging hours.
+                                    No rows added. Click "Add New Row" below to start.
                                 </td>
                             </tr>
                         }
                         else
                         {
-                            @foreach (var row in DailyEntries)
+                            @for (int i = 0; i < DailyEntries.Count; i++)
                             {
-                                <tr @key="row">
+                                var index = i;
+                                var row = DailyEntries[index];
+                                
+                                <tr>
+                                    <!-- Keep track of hidden properties across form submissions -->
+                                    <input type="hidden" name="DailyEntries[@index].Id" value="@row.TimeEntryId" />
+                                    <input type="hidden" name="DailyEntries[@index].UserId" value="@row.UserId" />
+
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm">
+                                        <select class="form-select form-select-sm" name="DailyEntries[@index].CompanyId" value="@row.TimeEntryId">
                                             <option value="">-- Select --</option>
                                             @foreach (var c in Lookups.Companies)
                                             {
@@ -75,7 +80,7 @@
                                         </select>
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm" @bind="row.ProjectId">
+                                        <select class="form-select form-select-sm" name="DailyEntries[@index].ProjectId" value="@row.ProjectId">
                                             <option value="">-- Select --</option>
                                             @foreach (var p in Lookups.Projects)
                                             {
@@ -84,34 +89,22 @@
                                         </select>
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm" @bind="row.Section">
-                                            <option value="">-- Select --</option>
-                                            @foreach (var s in Lookups.Sections)
-                                            {
-                                                <option value="@s.Name">@s.Name</option>
-                                            }
-                                        </select>
+                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Section" value="@row.Section" />
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm" @bind="row.Task">
-                                            <option value="">-- Select --</option>
-                                            @foreach (var t in Lookups.Tasks)
-                                            {
-                                                <option value="@t.Name">@t.Name</option>
-                                            }
-                                        </select>
+                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Task" value="@row.Task" />
                                     </td>
                                     <td class="p-1">
-                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" @bind="row.HoursWorked" />
+                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="DailyEntries[@index].HoursWorked" value="@row.HoursWorked" />
                                     </td>
                                     <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" placeholder="Add entry comments..." @bind="row.Comments" />
+                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Comments" value="@row.Comments" />
                                     </td>
-                                    <td class="p-2 text-muted bg-light border-secondary-subtle small font-monospace text-truncate" style="max-width: 180px;">
+                                    <td class="p-2 text-muted bg-light small font-monospace text-truncate" style="max-width: 180px;">
                                         @(string.IsNullOrWhiteSpace(row.AdminComments) ? "No remarks yet" : row.AdminComments)
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm text-center" @bind="row.VehicleUse">
+                                        <select class="form-select form-select-sm text-center" name="DailyEntries[@index].VehicleUse" value="@row.VehicleUse">
                                             <option value="0">None</option>
                                             <option value="0.25">0.25</option>
                                             <option value="0.5">0.50</option>
@@ -120,7 +113,8 @@
                                         </select>
                                     </td>
                                     <td class="p-1 text-center">
-                                        <button class="btn btn-outline-danger btn-sm px-2 py-1" type="button" title="Delete Row" @onclick="() => RemoveRow(row)">🗑️</button>
+                                        <!-- Submit with a distinct remove action value -->
+                                        <button class="btn btn-outline-danger btn-sm px-2 py-1" type="submit" name="action" value="remove:@index">🗑️</button>
                                     </td>
                                 </tr>
                             }
@@ -130,15 +124,15 @@
             </div>
         </div>
 
-        <!-- Card Footer Summary -->
+        <!-- Card Footer Summary Layout -->
         <div class="card-footer bg-light p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase"
-                        type="button"
-                        @onclick="AddNewRow">
-                    ➕ Add New Entry Test
+                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" type="submit" name="action" value="add-row">
+                    ➕ Add New Row
                 </button>
-                <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" disabled="@(!DailyEntries?.Any() ?? true)" @onclick="SaveDailyTimeAsync">💾 Save Entries</button>
+                <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" type="submit" name="action" value="save" disabled="@(!DailyEntries?.Any() ?? true)">
+                    💾 Save Entries
+                </button>
             </div>
             <hr class="border-secondary-subtle my-2" />
             <div class="d-flex align-items-center">
@@ -149,5 +143,5 @@
             </div>
         </div>
 
-    </div>
+    </form>
 </div>

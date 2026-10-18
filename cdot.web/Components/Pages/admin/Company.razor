@@ -1,101 +1,167 @@
 ﻿@page "/admin/companies"
-@using MediatR
+@namespace cdotweb.Components.Pages.admin
 @using Shared.Models
-@using cdotapp.Features.Companies.Queries
-@using cdotapp.Features.Companies.Commands
-@inject ISender Mediator
+@using System.Net.Http
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject NavigationManager Nav
 
-<div class="cdot-card">
-    <div class="cdot-card-header d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-            <span class="fs-5">📊</span>
-            <h5 class="cdot-header-title">CDOT - Company Management</h5>
+<!-- 🌟 STATIC SSR CONTAINER: Operational over pure HTTP without keeping SignalR circuits alive -->
+
+<div class="container-fluid px-4 py-3">
+    <div class="cdot-card border shadow-sm bg-white">
+        <div class="cdot-card-header bg-light d-flex justify-content-between align-items-center p-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fs-5">📊</span>
+                <h5 class="cdot-header-title mb-0 fw-bold text-dark">CDOT - Company Management</h5>
+            </div>
+            <span class="badge bg-secondary text-white rounded-2 px-2 py-1" style="font-size: 0.7rem;">Stateless SSR Execution</span>
         </div>
-        <span class="badge bg-secondary text-white rounded-2 px-2 py-1" style="font-size: 0.7rem;">Read-Write Mode</span>
-    </div>
 
-    <div class="table-responsive">
-        <table class="table table-hover cdot-table mb-0">
-            <thead>
-                <tr class="bg-primary text-white">
-                    <th scope="col" class="px-4" style="width: 15%;">Id</th>
-                    <th scope="col" style="width: 55%;">Company Name</th>
-                    <th scope="col" style="width: 10%;">Multiplier</th>
-                    <th scope="col" class="text-end px-4" style="width: 20%;">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (companies != null)
-                {
-                    @foreach (var company in companies)
-                    {
+        <!-- 🌟 THE CORE TRANSACTION GATEWAY: Posts actions and text input values cleanly to the server -->
+        <form method="post" @onsubmit="HandleFormActionAsync" data-enhance class="p-0 m-0">
+            <AntiforgeryToken />
+            
+            <!-- Retain current row status selections across stateless page roundtrips -->
+            <input type="hidden" name="activeEditingId" value="@editingId" />
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                    <thead class="table-light text-uppercase font-monospace small">
                         <tr>
-                            <td class="px-4 cdot-id-token">#@company.CompanyId</td>
-                            <td>
-                                @if (editingId == company.CompanyId)
-                                {
-                                    <input class="form-control form-control-sm" style="max-width: 300px;" @bind="editingName" />
-                                }
-                                else
-                                {
-                                    <strong>@company.CompanyName</strong>
-                                }
-                            </td>
-                            <td class="text-end px-4">
-                                @if (editingId == company.CompanyId)
-                                {
-                                    <button class="btn btn-success btn-sm rounded-pill px-3 me-1" @onclick="SaveChanges">Save</button>
-                                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" @onclick="CancelEdit">Cancel</button>
-                                }
-                                else
-                                {
-                                    <button class="cdot-pill-btn" @onclick="() => StartEdit(company)">Edit</button>
-                                }
-                            </td>
+                            <th scope="col" class="px-4" style="width: 15%;">Id</th>
+                            <th scope="col" style="width: 55%;">Company Name</th>
+                            <th scope="col" class="text-end px-4" style="width: 30%;">Action</th>
                         </tr>
-                    }
-                }
-            </tbody>
-        </table>
+                    </thead>
+                    <tbody>
+                        @if (companies == null)
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                    Extracting corporate profiles...
+                                </td>
+                            </tr>
+                        }
+                        else if (!companies.Any())
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    No managed company entries detected inside the system.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var company in companies)
+                            {
+                                <tr>
+                                    <td class="px-4 cdot-id-token">#@company.CompanyId</td>
+                                    <td>
+                                        @if (editingId == company.CompanyId)
+                                        {
+                                            <!-- Standard name binding maps directly to form payload text arrays parsing -->
+                                            <input class="form-control form-control-sm" style="max-width: 300px;" name="updatedCompanyName" value="@editingName" />
+                                        }
+                                        else
+                                        {
+                                            <strong class="text-dark">@company.CompanyName</strong>
+                                        }
+                                    </td>
+                                    <td class="text-end px-4">
+                                        @if (editingId == company.CompanyId)
+                                        {
+                                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 me-1 fw-bold" name="formAction" value="save:@company.CompanyId">Save</button>
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3" name="formAction" value="cancel">Cancel</button>
+                                        }
+                                        else
+                                        {
+                                            <!-- Submitting edit tokens tells the server to re-render this row as an editable field -->
+                                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3" name="formAction" value="edit:@company.CompanyId:@company.CompanyName">Edit</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
     </div>
 </div>
 
 @code {
-    private IEnumerable<CompanyDto>? companies;
+    [SupplyParameterFromQuery] public int? TargetEditId { get; set; }
+    [SupplyParameterFromQuery] public string? TargetEditName { get; set; }
+
+    [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
+
+    private List<CompanyDto>? companies;
     private int? editingId;
     private string editingName = string.Empty;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        await LoadCompanies();
-    }
+        // 1. Synchronize the active editing markers straight out of query string parameters pass
+        editingId = TargetEditId;
+        editingName = TargetEditName ?? string.Empty;
 
-    private async Task LoadCompanies()
-    {
-        companies = await Mediator.Send(new GetAllCompaniesQuery());
-    }
-
-    private void StartEdit(CompanyDto company)
-    {
-        editingId = company.CompanyId;
-        editingName = company.CompanyName;
-    }
-
-    private void CancelEdit()
-    {
-        editingId = null;
-        editingName = string.Empty;
-    }
-
-    private async Task SaveChanges()
-    {
-        if (editingId.HasValue && !string.IsNullOrWhiteSpace(editingName))
+        // 2. Fetch company list from your newly minted direct Minimal API route channel
+        try
         {
-            var success = await Mediator.Send(new UpdateCompanyCommand(editingId.Value, editingName));
-            if (success)
+            companies = await Http.GetFromJsonAsync<List<CompanyDto>>("/api/admin/companies");
+        }
+        catch (Exception)
+        {
+            companies = new List<CompanyDto>();
+        }
+    }
+
+    private async Task HandleFormActionAsync()
+    {
+        if (HttpContext == null) return;
+
+        var formCollection = await HttpContext.Request.ReadFormAsync();
+        string actionToken = formCollection["formAction"]!;
+        string freshInputName = formCollection["updatedCompanyName"]!;
+
+        if (string.IsNullOrEmpty(actionToken)) return;
+
+        // Route actions statelessly using URL parameters loop changes
+        if (actionToken.StartsWith("edit:"))
+        {
+            var segments = actionToken.Split(':');
+            int idToEdit = int.Parse(segments[1]);
+            string originalName = segments[2];
+
+            Nav.NavigateTo($"/admin/companies?targetEditId={idToEdit}&targetEditName={Uri.EscapeDataString(originalName)}", forceLoad: false);
+            return;
+        }
+
+        if (actionToken == "cancel")
+        {
+            Nav.NavigateTo("/admin/companies", forceLoad: false);
+            return;
+        }
+
+        if (actionToken.StartsWith("save:"))
+        {
+            int idToSave = int.Parse(actionToken.Split(':')[1]);
+
+            var payload = new Dictionary<string, string>
             {
-                editingId = null;
-                await LoadCompanies();
+                { "companyId", idToSave.ToString() },
+                { "companyName", freshInputName }
+            };
+
+            var formContent = new FormUrlEncodedContent(payload);
+            var response = await Http.PostAsync("/api/admin/companies/update", formContent);
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Operation completed successfully! Clean redirect to clear fields state variables
+                Nav.NavigateTo("/admin/companies", forceLoad: true);
             }
         }
     }
