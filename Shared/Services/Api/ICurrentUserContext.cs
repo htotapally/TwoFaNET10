@@ -1,4 +1,4 @@
-﻿namespace Shared.Services;
+﻿namespace Shared.Services.Api;
 
 using System.Security.Claims;
 

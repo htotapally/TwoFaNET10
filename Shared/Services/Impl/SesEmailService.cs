@@ -1,16 +1,12 @@
 ﻿using System.Net;
 using System.Net.Mail;
 
+using Shared.Services.Api;
 
-namespace Shared.Services
+namespace Shared.Services.Impl
 {
     public class SesEmailService : IEmailService
     {
-        // TODO: best practices/code review pls - use constructor here or do just do computed properties?
-        private static readonly string[] NonProdDomainNames = { "localhost" };
-
-        private static readonly string[] ProdDomainNames = { "usainterra", "interraone", "i-mirs" };
-
         private readonly string _host;
 
         private readonly int _port;

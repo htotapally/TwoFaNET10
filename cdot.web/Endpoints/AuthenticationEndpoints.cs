@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-using Shared.Services;
+using Shared.Services.Api;
 
 using TwoFaNET10.Models.Dtos;
 using TwoFaNET10.Services;

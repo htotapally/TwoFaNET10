@@ -15,11 +15,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
 using Shared.Models;
-using Shared.Services;
+using Shared.Services.Api;
+using Shared.Services.Impl;
 
 using TwoFaNET10.Endpoints;
 using TwoFaNET10.Services;
-using TwoFaNET10.Shared.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 

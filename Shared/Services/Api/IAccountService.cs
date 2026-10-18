@@ -2,7 +2,7 @@
 
 using Shared.Models.Register;
 
-namespace Shared.Services
+namespace Shared.Services.Api
 {
     public interface IAccountService
     {

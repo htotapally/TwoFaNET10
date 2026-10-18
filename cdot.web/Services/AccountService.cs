@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
 using Shared.Models.Register;
-
-using Shared.Services;
+using Shared.Services.Api;
 
 namespace cdotweb.Services
 {
