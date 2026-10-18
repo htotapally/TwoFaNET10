@@ -8,7 +8,9 @@ using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-namespace TwoFaNET10.Services;
+using Shared.Services.Api.Security;
+
+namespace cdotweb.Services.Security;
 
 public class PasskeyService(
     IFido2 fido2,

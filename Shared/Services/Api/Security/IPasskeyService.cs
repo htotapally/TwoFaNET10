@@ -2,11 +2,10 @@
 
 using Shared.Models;
 
-namespace TwoFaNET10.Services;
+namespace Shared.Services.Api.Security;
 
 public interface IPasskeyService
 {
-
     Task<CredentialCreateOptions> GetAttestationOptionsAsync(ApplicationUser user);
 
     Task<(bool Success, string Error)> MakeCredentialAsync(

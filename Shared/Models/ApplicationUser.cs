@@ -1,6 +1,6 @@
-﻿namespace Shared.Models;
+﻿using Microsoft.AspNetCore.Identity;
 
-using Microsoft.AspNetCore.Identity;
+namespace Shared.Models;
 
 public class ApplicationUser : IdentityUser
 {

@@ -2,8 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using Shared.Models;
-
-using TwoFaNET10.Services;
+using Shared.Services.Api.Security;
 
 namespace cdotweb.Endpoints;
 

@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.JSInterop;
 
-using Shared.Models;       // Resolves ApplicationUser
-
-using TwoFaNET10.Services; // Resolves IPasskeyService
-
+using Shared.Models;
+using Shared.Services.Api.Security;
 namespace TwoFaNET10.Components.Pages;
 
 public partial class Login : ComponentBase
@@ -14,7 +12,6 @@ public partial class Login : ComponentBase
     [Inject] protected NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    // 🌟 THE FIX: Inject your business services directly into the UI component layer
     [Inject] private IPasskeyService PasskeyService { get; set; } = default!;
     [Inject] private UserManager<ApplicationUser> UserManager { get; set; } = default!;
     [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;

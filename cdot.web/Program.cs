@@ -5,6 +5,7 @@ using cdotweb.Components.Pages;
 using cdotweb.Endpoints;
 using cdotweb.Security;
 using cdotweb.Services;
+using cdotweb.Services.Security;
 
 using Infrastructure;
 using Infrastructure.Data;
@@ -16,10 +17,10 @@ using Microsoft.Extensions.Options;
 
 using Shared.Models;
 using Shared.Services.Api;
+using Shared.Services.Api.Security;
 using Shared.Services.Impl;
 
 using TwoFaNET10.Endpoints;
-using TwoFaNET10.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -11,9 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
 using Shared.Services.Api;
+using Shared.Services.Api.Security;
 
 using TwoFaNET10.Models.Dtos;
-using TwoFaNET10.Services;
 
 namespace TwoFaNET10.Endpoints;
 
