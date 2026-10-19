@@ -16,32 +16,10 @@
     <div class="lower-menu-bar d-flex justify-content-between align-items-center px-3 py-2 bg-light border-bottom">
         @if (IsAuthenticated)
         {
+            <!-- 🟢 All navigation links and settings menus are now cleanly handled inside this single component -->
             <NavMenuBar />
-            <!-- Profile dropdown markup remains exactly as you had it -->
-            <div class="dropdown d-inline-block">
-                <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary" type="button" id="userProfileDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="font-size: 1.25rem;">👤</button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
-                    <li class="px-3 py-2 border-bottom bg-light mb-1">
-                        <div class="text-muted" style="font-size: 0.75rem;">Logged in as</div>
-                        <div class="text-dark fw-bold small text-truncate">@UserName</div>
-                    </li>
-                    <li>
-                        <button class="btn btn-link dropdown-item d-flex align-items-center justify-content-between text-uppercase font-monospace text-muted fw-bold py-2 px-3 border-0" type="button" data-bs-toggle="collapse" data-bs-target="#settingsSubmenu"><span>⚙️ Settings</span><span class="small opacity-50">▼</span></button>
-                    </li>
-                    <div class="collapse" id="settingsSubmenu">
-                        <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/manage-passkeys">┕ 🔑 Passkeys</a></li>
-                        <li><a class="dropdown-item small py-2 ps-4 text-secondary" href="/setup-2fa">┕ 🔒 Setup 2FA</a></li>
-                    </div>
-                    <li class="border-bottom my-2"></li>
-                    <li>
-                        <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold text-decoration-none" 
-                           href="/api/auth/logout" 
-                           data-enhance="false">
-                            <span>Sign Out</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
+            
+           <UserProfileDropdown />
         }
     </div>
 
@@ -57,11 +35,11 @@
         <div class="copyright-center">@UiSettings.Value.CopyrightText</div>
     </div>
 </div>
+
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthStateTask { get; set; }
 
-    // 🟢 FIX: Changed access visibility modifiers from private to protected
     protected bool IsAuthenticated { get; set; }
     protected string UserName { get; set; } = string.Empty;
 

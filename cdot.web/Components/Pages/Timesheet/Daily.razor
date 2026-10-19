@@ -88,12 +88,31 @@
                                             }
                                         </select>
                                     </td>
+                                    
                                     <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Section" value="@row.Section" />
+                                        <!-- 🟢 CHANGED: Replaced input box with an operational Section Dropdown -->
+                                        <select class="form-select form-select-sm" name="DailyEntries[@index].Section" value="@row.Section">
+                                            <option value="">-- Select Section --</option>
+                                            @foreach (var s in SectionsList)
+                                            {
+                                                <!-- Binds either SectionId or SectionName depending on what your database field expects -->
+                                                <option value="@s.Section">@s.Section</option>
+                                            }
+                                        </select>
                                     </td>
+
                                     <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Task" value="@row.Task" />
+                                        <!-- 🟢 CHANGED: Replaced input box with an operational Task Dropdown -->
+                                        <select class="form-select form-select-sm" name="DailyEntries[@index].Task" value="@row.Task">
+                                            <option value="">-- Select Task --</option>
+                                            @foreach (var t in TasksList)
+                                            {
+                                                <!-- Binds either TaskId or TaskName depending on what your database field expects -->
+                                                <option value="@t.TaskName">@t.TaskName</option>
+                                            }
+                                        </select>
                                     </td>
+
                                     <td class="p-1">
                                         <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="DailyEntries[@index].HoursWorked" value="@row.HoursWorked" />
                                     </td>

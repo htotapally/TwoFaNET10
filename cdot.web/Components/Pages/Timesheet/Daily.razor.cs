@@ -15,19 +15,29 @@ namespace fdotwebapp.Pages.Timesheet
     public class DailyBase : ComponentBase
     {
         [Inject] protected ImirsDbContext DbContext { get; set; } = default!;
+
         [Inject] protected IUserService UserService { get; set; } = default!;
+
         [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+
         [Inject] private NavigationManager Nav { get; set; } = default!;
 
         [Parameter][SupplyParameterFromQuery] public string? TargetDate { get; set; }
+
         [SupplyParameterFromForm] protected List<TimeEntry>? DailyEntries { get; set; }
+
         [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
 
         protected DateTime SelectedDate { get; set; } = DateTime.Today;
 
         // Custom local container structures to populate dropdown filters statelessly
         protected List<Company> CompaniesList { get; set; } = new();
+
         protected List<Project> ProjectsList { get; set; } = new();
+
+        protected List<Sections> SectionsList { get; set; } = new(); // Maps to your section database entity
+
+        protected List<TaskItem> TasksList { get; set; } = new();
 
         protected override async Task OnParametersSetAsync()
         {
@@ -39,6 +49,8 @@ namespace fdotwebapp.Pages.Timesheet
             // 🚀 1. DIRECT LOOKUP EXTRACTION: Queries SQL tables directly in memory on request frames without MediatR!
             CompaniesList = await DbContext.Companies.AsNoTracking().OrderBy(c => c.CompanyName).ToListAsync();
             ProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
+            SectionsList = await DbContext.Sections.AsNoTracking().OrderBy(s => s.Section).ToListAsync();
+            TasksList = await DbContext.TaskItems.AsNoTracking().OrderBy(t => t.TaskName).ToListAsync();
 
             if (DailyEntries == null)
             {
