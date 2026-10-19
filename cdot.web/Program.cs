@@ -3,6 +3,7 @@ using cdotapp.Features.Accounts.Queries;
 using cdotweb.Common.Security;
 using cdotweb.Components.Pages;
 using cdotweb.Endpoints;
+using cdotweb.Infrastructure;
 using cdotweb.Security;
 using cdotweb.Services;
 using cdotweb.Services.Security;
@@ -13,6 +14,7 @@ using Infrastructure.Data;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Shared.Models;
@@ -77,7 +79,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
             new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddEntityFrameworkStores<SecurityDbContext>()
     .AddClaimsPrincipalFactory<UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
@@ -94,6 +96,13 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     b.Services.Configure<Shared.Models.ApplicationUiSettings>(
         b.Configuration.GetSection("ApplicationUiSettings")
     );
+
+    var securityConnectionString = b.Configuration.GetConnectionString("SecurityConnection")
+        ?? throw new InvalidOperationException("Missing security connection string");
+
+    b.Services.AddDbContext<SecurityDbContext>(options =>
+        options.UseSqlServer(securityConnectionString));
+
 
     // =========================================================================
     // 🛡️ BLAZOR CONCURRENCY OVERRIDE FOR IMirsDbContext
@@ -188,6 +197,8 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
 
     b.Services.AddCascadingAuthenticationState();
     b.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<IAccountService, AccountService>();
 
     b.Services.AddOpenApi();
     b.Services.AddEndpointsApiExplorer();

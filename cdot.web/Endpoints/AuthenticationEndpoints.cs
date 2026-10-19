@@ -57,7 +57,7 @@ public static class AuthenticationEndpoints
             ClaimsPrincipal user,
             UserManager<ApplicationUser> userManager) =>
         {
-            // 1. Locate the live user profile from the database using their secure identity claims principal
+            // 1. Locate the live user profile securely using their active identity claims principal
             var targetUser = await userManager.GetUserAsync(user);
             if (targetUser == null) return Results.Unauthorized();
 
@@ -70,18 +70,18 @@ public static class AuthenticationEndpoints
             }
 
             // 3. Formulate the official industry-standard provisioning URI for QR code generation
-            string appIssuer = "CDOT";
+            string appIssuer = "TwoFaNET10";
             string accountEmail = targetUser.Email ?? "user@cdot.gov";
             string provisionUri = $"otpauth://totp/{UrlEncode(appIssuer)}:{UrlEncode(accountEmail)}?secret={fallbackSecret}&issuer={UrlEncode(appIssuer)}&digits=6";
 
-            // 4. Return the variables to your client frontend view statelessly over pure HTTP JSON
+            // 4. Return the data properties directly to your stateless Blazor views over standard HTTP JSON
             return Results.Ok(new
             {
                 qrUri = provisionUri,
                 secret = fallbackSecret
             });
         })
-        .RequireAuthorization() // 🔐 Keeps your active login protection gate intact!
+        .RequireAuthorization() // 🔐 Maintains your active administrative authorization gate!
         .WithName("Get2FaSetupUri")
         .WithSummary("Generates an authentication configuration URI")
         .WithDescription("Provides the target provisioning secret key string array mapping elements required to bind multi-factor accounts.");

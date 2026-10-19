@@ -73,18 +73,18 @@
                                     <td class="p-1">
                                         <select class="form-select form-select-sm" name="DailyEntries[@index].CompanyId" value="@row.TimeEntryId">
                                             <option value="">-- Select --</option>
-                                            @foreach (var c in Lookups.Companies)
+                                            @foreach (var c in CompaniesList)
                                             {
-                                                <option value="@c.Id">@c.Name</option>
+                                                <option value="@c.CompanyId">@c.CompanyName</option>
                                             }
                                         </select>
                                     </td>
                                     <td class="p-1">
                                         <select class="form-select form-select-sm" name="DailyEntries[@index].ProjectId" value="@row.ProjectId">
                                             <option value="">-- Select --</option>
-                                            @foreach (var p in Lookups.Projects)
+                                            @foreach (var p in ProjectsList)
                                             {
-                                                <option value="@p.Id.ToString()">@p.Name</option>
+                                                <option value="@p.ProjectId.ToString()">@p.ProjectName</option>
                                             }
                                         </select>
                                     </td>

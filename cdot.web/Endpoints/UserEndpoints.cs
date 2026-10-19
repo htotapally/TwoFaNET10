@@ -1,28 +1,25 @@
-﻿namespace cdotweb.Endpoints;
+﻿using Microsoft.AspNetCore.Mvc;
 
-using cdotapp.Features.Accounts.Queries;
+using Shared.Services.Api;
 
-using MediatR;
-
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-
-using Shared.Models;
+namespace cdotweb.Endpoints;
 
 public static class UserEndpoints
 {
     public static void MapUserEndpoints(this IEndpointRouteBuilder app)
     {
-        // FORCE FULL QUALIFICATION: Stops the compiler from treating this as an IO File Operation
         var group = app.MapGroup("/api/users")
                        .AddEndpointFilterFactory((context, next) =>
                            cdotweb.Infrastructure.Security.EndpointPolicyFilter.CreateFactory(context, next));
 
-        group.MapGet("/", [AuthorizePolicy("CanViewUsers")] async (ISender mediator) =>
+        group.MapGet("/", async ([FromServices] IUserService userService) =>
         {
-            var users = await mediator.Send(new GetUsersQuery());
+            var users = await userService.GetRegisteredUsersAsync();
             return Results.Ok(users);
-        });
+        })
+        .RequireAuthorization("CanViewUsers") // 🔐 Native security evaluation replaces the custom attribute perfectly!
+        .WithName("GetAllUsersAdminListApi")
+        .WithSummary("Retrieves all registered user profiles")
+        .WithDescription("Pulls clean employee data records straight out of the decoupled ApplicationDbContext.");
     }
 }

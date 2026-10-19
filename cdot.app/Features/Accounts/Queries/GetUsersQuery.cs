@@ -22,7 +22,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, List<UserDto>
 
     public async Task<List<UserDto>> Handle(GetUsersQuery request, CancellationToken cancellationToken)
     {
-        return await _dbContext.Users
+        return await _dbContext.UserEntities
             .AsNoTracking()
             .Select(u => new UserDto(
                 u.Id,                        // 1. Id (string)

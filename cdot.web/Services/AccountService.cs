@@ -1,4 +1,4 @@
-﻿using Infrastructure.Data;
+﻿using cdotweb.Infrastructure;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,11 +15,11 @@ namespace cdotweb.Services
 
         private readonly ILogger<AccountService> _logger;
 
-        private readonly ApplicationDbContext _dbContext;
+        private readonly SecurityDbContext _dbContext;
 
         public AccountService(
             UserManager<ApplicationUser> userManager,
-            ApplicationDbContext dbContext,
+            SecurityDbContext dbContext,
             ILogger<AccountService> logger)
         {
             _userManager = userManager;
@@ -54,7 +54,7 @@ namespace cdotweb.Services
         public async Task<List<UserDto>> GetRegisteredUsersAsync()
         {
             return await _dbContext.Users
-                .AsNoTracking() // 🚀 Keeps memory footprint near zero for read-only listings!
+                .AsNoTracking()
                 .Select(u => new UserDto(
                     u.Id,                        // 1. Id (string)
                     u.FirstName,                 // 2. FirstName (string?)

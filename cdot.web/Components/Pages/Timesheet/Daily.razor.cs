@@ -1,58 +1,55 @@
 ﻿using System.Security.Claims;
 
-using cdotapp.Features.Lookups;
-using cdotapp.Features.TimeEntries.Commands;
-using cdotapp.Features.TimeEntries.Queries; // 🌟 Ensure Queries namespace is imported
-
 using CdotOrData.Entities;
 
-using MediatR;
+using Infrastructure.Data; // 🚀 Accesses your operational ImirsDbContext / ApplicationDbContext tables
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+using Shared.Services.Api; // 🚀 Connects to your modern, decoupled IUserService contract
 
 namespace fdotwebapp.Pages.Timesheet
 {
     public class DailyBase : ComponentBase
     {
-        // 🌟 DI CLEANUP: Use MediatR directly on the server to optimize database operations!
-        [Inject] protected ISender Mediator { get; set; } = default!;
+        [Inject] protected ImirsDbContext DbContext { get; set; } = default!;
+        [Inject] protected IUserService UserService { get; set; } = default!;
         [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
         [Inject] private NavigationManager Nav { get; set; } = default!;
 
-        // Captures dates from the GET request URL bar queries string (?targetDate=yyyy-MM-dd)
         [Parameter][SupplyParameterFromQuery] public string? TargetDate { get; set; }
-
-        // 🌟 FORM BINDING LAYER: Collects all row parameters automatically from the POST context
         [SupplyParameterFromForm] protected List<TimeEntry>? DailyEntries { get; set; }
-
-        // Cascading request pipeline container to read specialized action button values
         [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
 
         protected DateTime SelectedDate { get; set; } = DateTime.Today;
 
-        protected FilterLookupContainerDto Lookups { get; set; } = new(
-            Companies: new(), Projects: new(), Sections: new(), Tasks: new(), Users: new()
-        );
+        // Custom local container structures to populate dropdown filters statelessly
+        protected List<Company> CompaniesList { get; set; } = new();
+        protected List<Project> ProjectsList { get; set; } = new();
 
         protected override async Task OnParametersSetAsync()
         {
-            // 1. Resolve selected shift date out of query strings
             if (!string.IsNullOrWhiteSpace(TargetDate) && DateTime.TryParse(TargetDate, out var parsedDate))
             {
                 SelectedDate = parsedDate;
             }
 
-            // 2. Fetch dropdown filter criteria cleanly in memory via MediatR
-            Lookups = await Mediator.Send(new GetFilterLookupsQuery());
+            // 🚀 1. DIRECT LOOKUP EXTRACTION: Queries SQL tables directly in memory on request frames without MediatR!
+            CompaniesList = await DbContext.Companies.AsNoTracking().OrderBy(c => c.CompanyName).ToListAsync();
+            ProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
 
-            // 3. If DailyEntries is null, it's an initial GET load, so pull history from SQL Server
             if (DailyEntries == null)
             {
                 var authState = await AuthStateProvider.GetAuthenticationStateAsync();
                 string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
-                DailyEntries = await Mediator.Send(new GetDailyTimeEntriesQuery(SelectedDate, currentUserId));
+                // 🚀 2. DIRECT DATA QUERY: Fetches active daily timesheet rows directly via your EF Core Context
+                DailyEntries = await DbContext.TimeEntries
+                    .Where(e => e.EntryDate.Date == SelectedDate.Date && e.UserId == currentUserId)
+                    .OrderBy(e => e.TimeEntryId)
+                    .ToListAsync();
 
                 if (DailyEntries == null || !DailyEntries.Any())
                 {
@@ -65,10 +62,8 @@ namespace fdotwebapp.Pages.Timesheet
         protected async Task HandleFormSubmitAsync()
         {
             DailyEntries ??= new List<TimeEntry>();
-
             if (HttpContext == null) return;
 
-            // Read which action button directed the POST transmission string
             var formCollection = await HttpContext.Request.ReadFormAsync();
             string actionValue = formCollection["action"]!;
 
@@ -93,20 +88,31 @@ namespace fdotwebapp.Pages.Timesheet
                 var authState = await AuthStateProvider.GetAuthenticationStateAsync();
                 string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
+                // 🚀 3. DIRECT PERSISTENCE ENGINE: Handles scrub-and-save database updates natively on the server!
+                var existingRecords = await DbContext.TimeEntries
+                    .Where(e => e.EntryDate.Date == SelectedDate.Date && e.UserId == currentUserId)
+                    .ToListAsync();
+
+                if (existingRecords.Any())
+                {
+                    DbContext.TimeEntries.RemoveRange(existingRecords);
+                }
+
                 foreach (var entry in DailyEntries)
                 {
+                    entry.TimeEntryId = 0; // Reset auto-increment key indicators
                     entry.EntryDate = SelectedDate;
                     entry.UserId = currentUserId;
+                    entry.DateSubmitted = DateTime.Now;
+                    entry.Status = "Submitted";
+
+                    await DbContext.TimeEntries.AddAsync(entry);
                 }
 
-                var commandRequest = new SaveDailyTimeEntriesCommand(SelectedDate, DailyEntries, currentUserId);
-                bool isSaved = await Mediator.Send(commandRequest);
+                await DbContext.SaveChangesAsync();
 
-                if (isSaved)
-                {
-                    // Clean Post-Redirect-Get pattern drops duplicate form post tokens
-                    Nav.NavigateTo($"/timesheet/daily?targetDate={SelectedDate:yyyy-MM-dd}", forceLoad: true);
-                }
+                // Clean Post-Redirect-Get pattern drops duplicate form post tokens seamlessly
+                Nav.NavigateTo($"/timesheet/daily?targetDate={SelectedDate:yyyy-MM-dd}", forceLoad: true);
             }
         }
 
