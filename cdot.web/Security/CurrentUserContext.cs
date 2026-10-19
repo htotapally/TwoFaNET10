@@ -4,7 +4,7 @@ using System.Security.Claims;
 
 using Microsoft.AspNetCore.Http;
 
-using Shared.Services;
+using Shared.Services.Api;
 
 public class CurrentUserContext : ICurrentUserContext
 {

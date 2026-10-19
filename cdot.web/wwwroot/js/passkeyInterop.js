@@ -14,6 +14,62 @@ function bytesToBase64Url(buffer) {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
+// 🌟 THE UTILITY CURE: Translates standard base64 strings into pristine Base64Url formatting!
+function toBase64Url(base64String) {
+    return base64String
+        .replace(/\+/g, '-') // Swap plus signs out for hyphens
+        .replace(/\//g, '_') // Swap forward slashes out for underscores
+        .replace(/=/g, '');  // Strip out standard trailer padding symbols entirely
+}
+
+async function initiatePasskeyLogin(buttonElement) {
+    try {
+        buttonElement.disabled = true;
+        
+        const emailInput = document.querySelector('input[type="email"]');
+        if (!emailInput || !emailInput.value) {
+            alert("Please enter your email address first.");
+            buttonElement.disabled = false;
+            return;
+        }
+
+        // 1. Fetch challenge parameters from your new Minimal API endpoint securely
+        const optionsResponse = await fetch(`/api/auth/passkey-login-options?email=${encodeURIComponent(emailInput.value)}`, { method: 'POST' });
+        if (!optionsResponse.ok) throw new Error("Failed to load credential challenge criteria from server.");
+        
+        const options = await optionsResponse.json();
+        
+        // Save a clean reference to the raw option challenge string before buffer transformation
+        const originalChallengeString = options.challenge;
+
+        // 2. 🌟 THE CURE: Route options directly through your object to let bytesToBase64Url handle the work!
+        const assertionPayload = await window.passkeyInterop.login(options);
+
+        // 3. Package and submit the form parameters payload statelessly over HTTP POST
+        const formData = new FormData();
+        formData.append("assertionJsonPayload", JSON.stringify(assertionPayload));
+        formData.append("loginChallenge", originalChallengeString); // Passes the raw pristine challenge up
+
+        const submitResponse = await fetch('/api/auth/passkey-login-form-post', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (submitResponse.redirected) {
+            window.location.href = submitResponse.url;
+        } else {
+            const errorData = await submitResponse.json();
+            alert("Passkey match failed: " + (errorData.error || "Verification mismatch."));
+            buttonElement.disabled = false;
+        }
+
+    } catch (error) {
+        console.error("Passkey Execution Intercept Error:", error);
+        alert("Authentication failed: " + error.message);
+        buttonElement.disabled = false;
+    }
+}
+
 // 2. Main Interop Handshake Methods Object Definition
 window.passkeyInterop = {
     register: async function (optionsObj) {

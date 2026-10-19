@@ -1,28 +1,28 @@
-using cdotapp;
 using cdotapp.Features.Accounts.Queries;
 
 using cdotweb.Common.Security;
 using cdotweb.Components.Pages;
 using cdotweb.Endpoints;
+using cdotweb.Infrastructure;
 using cdotweb.Security;
 using cdotweb.Services;
+using cdotweb.Services.Security;
 
 using Infrastructure;
 using Infrastructure.Data;
 
-using MediatR;
-
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Shared.Models;
-using Shared.Services;
+using Shared.Services.Api;
+using Shared.Services.Api.Security;
+using Shared.Services.Impl;
 
 using TwoFaNET10.Endpoints;
-using TwoFaNET10.Services;
-using TwoFaNET10.Shared.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,7 +79,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
             new TokenProviderDescriptor(typeof(EmailTokenProvider<ApplicationUser>));
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddEntityFrameworkStores<SecurityDbContext>()
     .AddClaimsPrincipalFactory<UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
@@ -90,12 +90,19 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
             typeof(Program).Assembly,
             typeof(GetUsersQuery).Assembly
         );
-        cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        // cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
     });
 
     b.Services.Configure<Shared.Models.ApplicationUiSettings>(
         b.Configuration.GetSection("ApplicationUiSettings")
     );
+
+    var securityConnectionString = b.Configuration.GetConnectionString("SecurityConnection")
+        ?? throw new InvalidOperationException("Missing security connection string");
+
+    b.Services.AddDbContext<SecurityDbContext>(options =>
+        options.UseSqlServer(securityConnectionString));
+
 
     // =========================================================================
     // 🛡️ BLAZOR CONCURRENCY OVERRIDE FOR IMirsDbContext
@@ -190,11 +197,13 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
 
     b.Services.AddCascadingAuthenticationState();
     b.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<IAccountService, AccountService>();
 
     b.Services.AddOpenApi();
     b.Services.AddEndpointsApiExplorer();
     b.Services.AddSwaggerGen();
-    b.Services.AddControllers();
+    // b.Services.AddControllers();
 }
 
 void ConfigureAuthorizationPolicies(WebApplicationBuilder b)
@@ -256,22 +265,14 @@ void ConfigureEndpointMappings(WebApplication appInstance)
 {
     var routeMapper = appInstance.Services.GetRequiredService<AuthorizationMappingService>();
 
-    // 1. Render UI Blazor Components safely
     appInstance.MapRazorComponents<App>()
        .AddInteractiveServerRenderMode();
 
-    // 2. Base framework infrastructure mappings
-    // appInstance.MapAccountEndpoints();
-    // appInstance.MapAuthEndpoints();
     appInstance.MapAuthenticationEndpoints();
     appInstance.MapPasskeyEndpoints();
-
-    // 3. Mount your User endpoints here (It safely applies the filter group internally)
     appInstance.MapUserEndpoints();
     appInstance.MapTimeEntryEndpoints();
 }
-
-// Place this right after your ConfigurePasskeyAuthentication function block
 
 void ConfigureCorsPolicies(WebApplicationBuilder b)
 {

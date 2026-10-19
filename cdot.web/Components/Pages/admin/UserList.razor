@@ -2,9 +2,11 @@
 @namespace cdotweb.Components.Pages.admin
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CanViewUsers")]
 
+<!-- 🌟 STATIC SSR CONTAINER: Renders on the fly over pure HTTP and drops memory state immediately -->
+
 <h3 class="mb-4">👥 Registered Accounts</h3>
 
-@if (Users == null)
+@if (UsersList == null)
 {
     <div class="spinner-border text-primary" role="status"></div>
 }
@@ -20,7 +22,7 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var user in Users)
+            @foreach (var user in UsersList)
             {
                 <tr>
                     <td>@user.FirstName @user.LastName</td>

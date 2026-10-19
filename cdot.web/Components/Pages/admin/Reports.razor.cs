@@ -1,34 +1,41 @@
-﻿namespace cdotweb.Components.Pages.admin;
-
-using System.Threading.Tasks;
-
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 
 using Shared.Models;
 
-public partial class Reports : ComponentBase
+namespace cdotweb.Components.Pages.admin
 {
-    [Inject]
-    protected MediatR.ISender Mediator { get; set; } = null!;
-
-    protected bool IsLoading { get; set; } = false;
-    // protected List<ReportRowDto> ReportRows { get; set; } = new();
-
-    // =========================================================================
-    // 🛡️ THE MISSING HOOK: Ensure this exact method is present in your class
-    // =========================================================================
-    protected async Task LoadReportDataAsync(TransactionFilterDto activeFilter)
+    public partial class Reports
     {
-        IsLoading = true;
+        [Inject]
+        protected HttpClient Http { get; set; } = null!;
 
-        try
+        [Inject]
+        private NavigationManager Nav { get; set; } = null!;
+
+        [Parameter][SupplyParameterFromQuery] public string? StartDate { get; set; }
+        [Parameter][SupplyParameterFromQuery] public string? EndDate { get; set; }
+        [Parameter][SupplyParameterFromQuery] public string? ProjectId { get; set; }
+        [Parameter][SupplyParameterFromQuery] public string? UserId { get; set; }
+
+        protected List<TimeEntryDto>? entries { get; set; }
+
+        protected override async Task OnParametersSetAsync()
         {
-            // MediatR data trip execution logic goes here...
-            // ReportRows = await Mediator.Send(new GetSystemReportQuery(activeFilter));
-        }
-        finally
-        {
-            IsLoading = false;
+            try
+            {
+                // 🌟 FIXED: Convert the request to an explicit HTTP GET using query parameters strings!
+                // This matches the stateless API routing format perfectly and handles initial null values cleanly.
+                string requestUrl = $"/api/admin/reports?startDate={Uri.EscapeDataString(StartDate ?? "")}" +
+                                    $"&endDate={Uri.EscapeDataString(EndDate ?? "")}" +
+                                    $"&projectId={Uri.EscapeDataString(ProjectId ?? "")}" +
+                                    $"&userId={Uri.EscapeDataString(UserId ?? "")}";
+
+                entries = await Http.GetFromJsonAsync<List<TimeEntryDto>>(requestUrl);
+            }
+            catch (Exception)
+            {
+                entries = new List<TimeEntryDto>();
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace TwoFaNET10.Shared.Models;
+﻿namespace Shared.Models;
 
 public record SmtpSettings(
     string UserName,

@@ -1,20 +1,19 @@
-﻿using System.Text.Json;
-
-using cdotapp.Features.Accounts.Commands;
-using cdotapp.Features.Accounts.Queries;
+﻿using System.Security.Claims;
+using System.Text.Json;
 
 using Fido2NetLib;
 
-using MediatR;
+using Infrastructure.Data;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-using Shared.Services;
+using Shared.Services.Api;
+using Shared.Services.Api.Security;
 
 using TwoFaNET10.Models.Dtos;
-using TwoFaNET10.Services;
 
 namespace TwoFaNET10.Endpoints;
 
@@ -24,26 +23,96 @@ public static class AuthenticationEndpoints
     {
         var accountGroup = app.MapGroup("api/account");
 
-        accountGroup.MapPost("register", async (RegisterDtoInp model, IMediator mediator) =>
+        accountGroup.MapPost("register", async (
+            [FromBody] RegisterDtoInp model,
+            UserManager<ApplicationUser> userManager) =>
         {
-            var command = new RegisterCommand(model.Email, model.Password, model.FirstName, model.LastName);
-            var result = await mediator.Send(command);
-            return result.Success ? Results.Ok(result) : Results.BadRequest(result.Errors);
-        }).WithName("RegisterUser").WithOpenApi();
+            // 1. Instantiating a clean ApplicationUser identity domain entity row object container
+            var newUser = new ApplicationUser
+            {
+                UserName = model.Email,
+                Email = model.Email,
+                FirstName = model.FirstName,
+                LastName = model.LastName,
+                CreatedAt = DateTime.UtcNow // Initialize your standard audit parameter field
+            };
 
-        accountGroup.MapGet("2fa/setup-uri", async (System.Security.Claims.ClaimsPrincipal user, IMediator mediator) =>
-        {
-            var query = new Get2FaUriQuery(user);
-            var result = await mediator.Send(query);
-            return result.IsAuthorized ? Results.Ok(new { qrUri = result.QrUri, secret = result.Secret }) : Results.Unauthorized();
-        }).RequireAuthorization().WithName("Get2FaSetupUri").WithOpenApi();
+            // 2. Commit the user creation pass along with their hashed password directly to SQL Server
+            var result = await userManager.CreateAsync(newUser, model.Password);
 
-        accountGroup.MapGet("users", async (IMediator mediator) =>
+            if (result.Succeeded)
+            {
+                return Results.Ok(new { success = true, message = "User account successfully registered." });
+            }
+
+            // 3. Fallback error mapping transfers Identity Errors strings directly to the client payload
+            var errorDescriptions = result.Errors.Select(e => e.Description).ToList();
+            return Results.BadRequest(new { success = false, errors = errorDescriptions });
+        })
+        .WithName("RegisterUser")
+        .WithSummary("Registers a new administrative user profile")
+        .WithDescription("Creates a secure login entry directly inside the SQL identity database framework columns.");
+
+        accountGroup.MapGet("2fa/setup-uri", async (
+            ClaimsPrincipal user,
+            UserManager<ApplicationUser> userManager) =>
         {
-            var query = new GetUsersQuery();
-            var result = await mediator.Send(query);
-            return Results.Ok(result);
-        }).RequireAuthorization().WithName("GetRegisteredUsers").WithOpenApi();
+            // 1. Locate the live user profile securely using their active identity claims principal
+            var targetUser = await userManager.GetUserAsync(user);
+            if (targetUser == null) return Results.Unauthorized();
+
+            // 2. Fetch or generate the unformatted authenticator app secret key token signature
+            var fallbackSecret = await userManager.GetAuthenticatorKeyAsync(targetUser);
+            if (string.IsNullOrEmpty(fallbackSecret))
+            {
+                await userManager.ResetAuthenticatorKeyAsync(targetUser);
+                fallbackSecret = await userManager.GetAuthenticatorKeyAsync(targetUser);
+            }
+
+            // 3. Formulate the official industry-standard provisioning URI for QR code generation
+            string appIssuer = "TwoFaNET10";
+            string accountEmail = targetUser.Email ?? "user@cdot.gov";
+            string provisionUri = $"otpauth://totp/{UrlEncode(appIssuer)}:{UrlEncode(accountEmail)}?secret={fallbackSecret}&issuer={UrlEncode(appIssuer)}&digits=6";
+
+            // 4. Return the data properties directly to your stateless Blazor views over standard HTTP JSON
+            return Results.Ok(new
+            {
+                qrUri = provisionUri,
+                secret = fallbackSecret
+            });
+        })
+        .RequireAuthorization() // 🔐 Maintains your active administrative authorization gate!
+        .WithName("Get2FaSetupUri")
+        .WithSummary("Generates an authentication configuration URI")
+        .WithDescription("Provides the target provisioning secret key string array mapping elements required to bind multi-factor accounts.");
+
+        // Quick helper function for explicit string character URL packaging safety
+        string UrlEncode(string text) => System.Net.WebUtility.UrlEncode(text);
+
+        accountGroup.MapGet("users", async (UserManager<ApplicationUser> userManager) =>
+        {
+            // 1. Fetch your raw user rows straight out of the SQL tracking tables
+            var identityUsers = await userManager.Users
+                .OrderByDescending(u => u.CreatedAt)
+                .ToListAsync<ApplicationUser>();
+
+            // 2. Map them into your clean transmission data transfer object (DTO) model layout
+            var usersListDto = identityUsers.Select(user => new UserDto
+            {
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                CreatedAt = user.CreatedAt
+            }).ToList();
+
+            // 3. Return a clean HTTP 200 OK containing the payload array context
+            return Results.Ok(usersListDto);
+        })
+        .RequireAuthorization("CanViewUsers") // 🔐 Security gate preserves your exact authorization rule!
+        .WithName("GetRegisteredUsersListApi")
+        .WithSummary("Retrieves master timesheet reporting records")
+        .WithDescription("Allows authorized administrators to query filtered historical shift allocations.");
 
         var authGroup = app.MapGroup("api/auth");
 
@@ -181,13 +250,112 @@ public static class AuthenticationEndpoints
         .RequireCors("PasskeyApiPolicy");
 
 
+        // 🌟 THE FINALIZE CURE: Convert back to a clean, stateless GET request path!
+        // Adding .DisableAntiforgery() strips out token checks entirely, making this 100% stable.
         authGroup.MapGet("logout", async (SignInManager<ApplicationUser> signInManager) =>
         {
-            await signInManager.SignOutAsync();
-            return Results.Redirect("/login");
+            await signInManager.SignOutAsync(); // Clears your secure cookies instantly
+            return Results.Redirect("/login");  // Redirects directly back to the login screen
         })
         .AllowAnonymous()
-        .DisableAntiforgery();
+        .DisableAntiforgery(); // 🚀 Bulletproof security unblocker!
+
+
+        var adminGroup = app.MapGroup("api/admin");
+
+        // 🌟 THE FINALIZE CURE: Convert to a clean, query-bound HTTP GET route!
+        // This accepts empty initial requests natively and prevents form-body exceptions completely.
+        adminGroup.MapGet("reports", async (
+            [FromQuery] string? startDate,
+            [FromQuery] string? endDate,
+            [FromQuery] string? projectId,
+            [FromQuery] string? userId,
+            UserManager<ApplicationUser> userManager,
+            ImirsDbContext dbContext) =>
+        {
+            var query = dbContext.TimeEntries.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(projectId))
+            {
+                query = query.Where(e => e.ProjectId == projectId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                query = query.Where(e => e.UserId == userId);
+            }
+
+            if (DateTime.TryParse(startDate, out var start))
+            {
+                query = query.Where(e => e.EntryDate >= start);
+            }
+
+            if (DateTime.TryParse(endDate, out var end))
+            {
+                query = query.Where(e => e.EntryDate <= end);
+            }
+
+            var databaseRecords = await query
+                .OrderByDescending(e => e.EntryDate)
+                .ToListAsync();
+
+            var reportPayload = databaseRecords.Select(entry => new TimeEntryDto
+            {
+                TimeEntryId = entry.TimeEntryId,
+                UserId = entry.UserId,
+                EntryDate = entry.EntryDate,
+                HoursWorked = (decimal)entry.HoursWorked,
+                Comments = entry.Comments,
+                Status = entry.Status
+            }).ToList();
+
+            return Results.Ok(reportPayload);
+        })
+        .RequireAuthorization("CanViewUsers")
+        .DisableAntiforgery() // 🚀 Safe and lean for read-only query lookups!
+        .WithName("GetMasterTimeReportsApi")
+        .WithSummary("Retrieves master timesheet reporting records")
+        .WithDescription("Allows authorized administrators to query filtered historical shift allocations.");
+
+        // 1. GET ALL COMPANIES API
+        adminGroup.MapGet("companies", async (ImirsDbContext dbContext) =>
+        {
+            var records = await dbContext.Companies
+                .OrderBy(c => c.CompanyName)
+                .ToListAsync();
+
+            var companyDtos = records.Select(c => new CompanyDto(
+                c.CompanyId,
+                c.CompanyName,
+                c.Multiplier
+            )).ToList();
+
+            return Results.Ok(companyDtos);
+        })
+        .RequireAuthorization("CanViewUsers")
+        .DisableAntiforgery()
+        .WithName("GetManagementCompaniesList")
+        .WithSummary("Retrieves all managed company profiles")
+        .WithDescription("Pulls the raw active client company tracking matrix straight out of the database framework.");
+
+        // 2. UPDATE COMPANY NAME API
+        adminGroup.MapPost("companies/update", async ([FromForm] int companyId, [FromForm] string companyName, ImirsDbContext dbContext) =>
+        {
+            if (string.IsNullOrWhiteSpace(companyName)) return Results.BadRequest("Company name cannot be blank.");
+
+            var company = await dbContext.Companies.FirstOrDefaultAsync(c => c.CompanyId == companyId);
+            if (company == null) return Results.NotFound("Target company record not found.");
+
+            company.CompanyName = companyName.Trim();
+            await dbContext.SaveChangesAsync();
+
+            return Results.Ok(true);
+        })
+        .RequireAuthorization("CanViewUsers")
+        .WithName("UpdateManagementCompanyProfile")
+        .WithSummary("Updates a company designation label")
+        .WithDescription("Commits structural naming parameter updates directly down onto your SQL Server records.");
+
 
         return app;
     }

@@ -42,11 +42,12 @@
                         Sign In
                     </button>
 
-                    <!-- 🌟 MOVED INSIDE PANEL 1: This hides the button cleanly when the email 2FA screen triggers! -->
-                    <button type="button" class="btn btn-outline-secondary w-100 py-2 mt-2 fw-bold" @onclick="LoginWithPasskey">
+                    <button type="button" 
+                            class="btn btn-outline-secondary w-100 fw-bold py-2 d-flex align-items-center justify-content-center gap-2"
+                            onclick="initiatePasskeyLogin(this)">
                         🔑 Sign In with Passkey / Device Key
                     </button>
-                    
+
                     <div class="text-center mt-4 pt-3 border-top">
                         <p class="text-muted small mb-1">New to the secure timesheet tracking platform?</p>
                         <a href="/register" class="small text-decoration-none fw-bold" style="color: #00A3E0 !important;">

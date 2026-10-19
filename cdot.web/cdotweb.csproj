@@ -8,9 +8,13 @@
 
     <ItemGroup>
       <Compile Remove="Data\**" />
+      <Compile Remove="Extensions\**" />
       <Content Remove="Data\**" />
+      <Content Remove="Extensions\**" />
       <EmbeddedResource Remove="Data\**" />
+      <EmbeddedResource Remove="Extensions\**" />
       <None Remove="Data\**" />
+      <None Remove="Extensions\**" />
     </ItemGroup>
 
     <ItemGroup>
@@ -51,10 +55,6 @@
 	  <Content Update="navigationmenu.json">
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </Content>
-	</ItemGroup>
-	
-	<ItemGroup>
-	  <Folder Include="Extensions\" />
 	</ItemGroup>
 
 </Project>

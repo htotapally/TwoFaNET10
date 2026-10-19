@@ -1,18 +1,20 @@
 ﻿using System.Text;
 
+using cdotweb.Infrastructure;
+
 using Fido2NetLib;
 using Fido2NetLib.Objects;
-
-using Infrastructure.Data;
 
 using Microsoft.EntityFrameworkCore;
 
 using Shared.Models;
-namespace TwoFaNET10.Services;
+using Shared.Services.Api.Security;
+
+namespace cdotweb.Services.Security;
 
 public class PasskeyService(
     IFido2 fido2,
-    ApplicationDbContext db,
+    SecurityDbContext db,
     IHttpContextAccessor httpContextAccessor,
     ILogger<PasskeyService> logger) : IPasskeyService
 {
