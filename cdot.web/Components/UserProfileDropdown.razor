@@ -1,0 +1,36 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize]
+
+<div class="dropdown d-inline-block">
+    <button class="btn btn-link text-decoration-none p-0 border-0 text-secondary" type="button" id="userProfileDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="font-size: 1.25rem;">👤</button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 py-2" aria-labelledby="userProfileDropdown" style="min-width: 240px;">
+        <li class="px-3 py-2 border-bottom bg-light mb-1">
+            <div class="text-muted" style="font-size: 0.75rem;">Logged in as</div>
+            <div class="text-dark fw-bold small text-truncate">@UserName</div>
+        </li>
+        <li>
+            <a class="dropdown-item text-danger d-flex align-items-center justify-content-between small py-2 px-3 fw-semibold text-decoration-none" 
+               href="/api/auth/logout" 
+               data-enhance="false">
+                <span>Sign Out</span>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    protected string UserName { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthStateTask != null)
+        {
+            var authState = await AuthStateTask;
+            UserName = authState.User.Identity?.Name ?? string.Empty;
+        }
+    }
+}

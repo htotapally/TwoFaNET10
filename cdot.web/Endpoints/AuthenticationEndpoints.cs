@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
 using System.Text.Json;
 
+using CdotOrData.Entities;
+
 using Fido2NetLib;
 
 using Infrastructure.Data;
@@ -14,6 +16,8 @@ using Shared.Services.Api;
 using Shared.Services.Api.Security;
 
 using TwoFaNET10.Models.Dtos;
+
+using ApplicationUser = Shared.Models.ApplicationUser;
 
 namespace TwoFaNET10.Endpoints;
 
@@ -355,6 +359,97 @@ public static class AuthenticationEndpoints
         .WithName("UpdateManagementCompanyProfile")
         .WithSummary("Updates a company designation label")
         .WithDescription("Commits structural naming parameter updates directly down onto your SQL Server records.");
+
+        app.MapPost("/api/timesheet/submit-daily", async (HttpContext httpContext, ImirsDbContext dbContext) =>
+        {
+            var form = await httpContext.Request.ReadFormAsync();
+            string submitAction = form["submitAction"]!;
+            string targetDateString = form["SelectedTargetDate"]!;
+
+            var rowIndices = form["RowIndex"];
+            var projectIds = form["ProjectId"];
+            var sections = form["Section"];
+            var tasks = form["Task"];
+            var hoursWorkedValues = form["HoursWorked"];
+            var commentsValues = form["Comments"];
+            var vehicleUses = form["VehicleUse"];
+            var timeEntryIds = form["TimeEntryId"];
+
+            string currentUserId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+            DateTime selectedDate = DateTime.TryParse(targetDateString, out var pDate) ? pDate : DateTime.Today;
+
+            var parsedEntries = new List<TimeEntry>();
+            for (int i = 0; i < rowIndices.Count; i++)
+            {
+                decimal.TryParse(hoursWorkedValues[i], out var hours);
+
+                parsedEntries.Add(new TimeEntry
+                {
+                    TimeEntryId = int.TryParse(timeEntryIds[i], out var eId) ? eId : 0,
+                    UserId = currentUserId,
+                    EntryDate = selectedDate,
+                    ProjectId = projectIds[i] ?? string.Empty,
+                    Section = sections[i],
+                    Task = tasks[i],
+                    HoursWorked = hours,
+                    Comments = commentsValues[i],
+                    VehicleUse = vehicleUses[i],
+                    Status = "Draft",
+                    DateTimeEntered = DateTime.Now
+                });
+            }
+
+            int extraRowsCount = 0;
+            if (form.TryGetValue("ExtraRows", out var existingExtraCountValue))
+            {
+                int.TryParse(existingExtraCountValue.ToString(), out extraRowsCount);
+            }
+
+            if (submitAction == "add-row")
+            {
+                extraRowsCount++; // Safely add 1 to your layout track parameter
+
+                return Results.Redirect($"/timesheet/daily?targetDate={selectedDate:yyyy-MM-dd}&extraRows={extraRowsCount}");
+            }
+
+
+            if (submitAction.StartsWith("remove:"))
+            {
+                // Fixes the 'databaseRecordsCount' compilation error entirely by safely stepping down the count
+                if (extraRowsCount > 0)
+                {
+                    extraRowsCount--;
+                }
+
+                return Results.Redirect($"/timesheet/daily?targetDate={selectedDate:yyyy-MM-dd}&extraRows={extraRowsCount}");
+            }
+
+            if (submitAction == "save")
+            {
+                var existingRecords = await dbContext.TimeEntries
+                    .Where(e => e.EntryDate.Date == selectedDate.Date && e.UserId == currentUserId)
+                    .ToListAsync();
+
+                if (existingRecords.Any())
+                {
+                    dbContext.TimeEntries.RemoveRange(existingRecords);
+                }
+
+                foreach (var entry in parsedEntries)
+                {
+                    entry.TimeEntryId = 0;
+                    entry.EntryDate = selectedDate;
+                    entry.UserId = currentUserId;
+                    entry.DateSubmitted = DateTime.Now;
+                    entry.Status = "Submitted";
+                    await dbContext.TimeEntries.AddAsync(entry);
+                }
+
+                await dbContext.SaveChangesAsync();
+            }
+
+            return Results.Redirect($"/timesheet/daily?targetDate={selectedDate:yyyy-MM-dd}");
+        }).DisableAntiforgery();
 
 
         return app;

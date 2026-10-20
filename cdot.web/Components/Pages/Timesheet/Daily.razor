@@ -12,8 +12,8 @@
         </div>
     </div>
 
-    <!-- Date Selector Bar (Triggers a stateless GET request on date modification) -->
-    <form method="get" action="/timesheet/daily" data-enhance class="card border shadow-sm p-3 mb-3 w-100">
+    <!-- Date Selector Bar -->
+    <form method="get" action="/timesheet/daily" data-enhance="false" class="card border shadow-sm p-3 mb-3 w-100">
         <div style="max-width: 250px;">
             <label class="form-label text-dark small fw-bold text-uppercase mb-0">Date of Time Entry</label>
             <input type="date" name="targetDate" class="form-control form-control-sm bg-white mt-1" 
@@ -21,10 +21,13 @@
         </div>
     </form>
 
-    <!-- Timesheet Allocation Matrix Table Form -->
-    <form method="post" @onsubmit="HandleFormSubmitAsync" data-enhance class="card border shadow-sm bg-white">
-        <AntiforgeryToken />
+    <!-- 🟢 CHANGED: Pointing action to the Minimal API endpoint and dropped @onsubmit -->
+    <form method="post" action="/api/timesheet/submit-daily" data-enhance="false" class="card border shadow-sm bg-white">
         
+        <!-- 🟢 ADDED: Hidden field to pass the active selected date to the backend endpoint -->
+        <input type="hidden" name="SelectedTargetDate" value="@SelectedDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="ExtraRows" value="@(ExtraRows ?? 0)" />
+
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.85rem;">
@@ -66,12 +69,13 @@
                                 var row = DailyEntries[index];
                                 
                                 <tr>
-                                    <!-- Keep track of hidden properties across form submissions -->
-                                    <input type="hidden" name="DailyEntries[@index].Id" value="@row.TimeEntryId" />
-                                    <input type="hidden" name="DailyEntries[@index].UserId" value="@row.UserId" />
+                                    <!-- Hidden structural indices for mapping arrays manually -->
+                                    <input type="hidden" name="RowIndex" value="@index" />
+                                    <input type="hidden" name="TimeEntryId" value="@row.TimeEntryId" />
+                                    <input type="hidden" name="UserId" value="@row.UserId" />
 
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm" name="DailyEntries[@index].CompanyId" value="@row.TimeEntryId">
+                                        <select class="form-select form-select-sm" name="CompanyId">
                                             <option value="">-- Select --</option>
                                             @foreach (var c in CompaniesList)
                                             {
@@ -80,41 +84,55 @@
                                         </select>
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm" name="DailyEntries[@index].ProjectId" value="@row.ProjectId">
+                                        <select class="form-select form-select-sm" name="ProjectId">
                                             <option value="">-- Select --</option>
                                             @foreach (var p in ProjectsList)
                                             {
-                                                <option value="@p.ProjectId.ToString()">@p.ProjectName</option>
+                                                <option value="@p.ProjectId.ToString()" selected="@(p.ProjectId == row.ProjectId)">@p.ProjectName</option>
                                             }
                                         </select>
                                     </td>
+                                    
                                     <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Section" value="@row.Section" />
+                                        <select class="form-select form-select-sm" name="Section">
+                                            <option value="">-- Select Section --</option>
+                                            @foreach (var s in SectionsList)
+                                            {
+                                                <option value="@s.Section" selected="@(s.Section == row.Section)">@s.Section</option>
+                                            }
+                                        </select>
+                                    </td>
+
+                                    <td class="p-1">
+                                        <select class="form-select form-select-sm" name="Task">
+                                            <option value="">-- Select Task --</option>
+                                            @foreach (var t in TasksList)
+                                            {
+                                                <option value="@t.TaskName" selected="@(t.TaskName == row.Task)">@t.TaskName</option>
+                                            }
+                                        </select>
+                                    </td>
+
+                                    <td class="p-1">
+                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="HoursWorked" value="@row.HoursWorked" />
                                     </td>
                                     <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Task" value="@row.Task" />
-                                    </td>
-                                    <td class="p-1">
-                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="DailyEntries[@index].HoursWorked" value="@row.HoursWorked" />
-                                    </td>
-                                    <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="DailyEntries[@index].Comments" value="@row.Comments" />
+                                        <input type="text" class="form-control form-control-sm" name="Comments" value="@row.Comments" />
                                     </td>
                                     <td class="p-2 text-muted bg-light small font-monospace text-truncate" style="max-width: 180px;">
                                         @(string.IsNullOrWhiteSpace(row.AdminComments) ? "No remarks yet" : row.AdminComments)
                                     </td>
                                     <td class="p-1">
-                                        <select class="form-select form-select-sm text-center" name="DailyEntries[@index].VehicleUse" value="@row.VehicleUse">
-                                            <option value="0">None</option>
-                                            <option value="0.25">0.25</option>
-                                            <option value="0.5">0.50</option>
-                                            <option value="0.72">0.72</option>
-                                            <option value="1.0">1.00</option>
+                                        <select class="form-select form-select-sm text-center" name="VehicleUse">
+                                            <option value="0" selected="@(row.VehicleUse == "0")">None</option>
+                                            <option value="0.25" selected="@(row.VehicleUse == "0.25")">0.25</option>
+                                            <option value="0.5" selected="@(row.VehicleUse == "0.5")">0.50</option>
+                                            <option value="0.72" selected="@(row.VehicleUse == "0.72")">0.72</option>
+                                            <option value="1.0" selected="@(row.VehicleUse == "1.0")">1.00</option>
                                         </select>
                                     </td>
                                     <td class="p-1 text-center">
-                                        <!-- Submit with a distinct remove action value -->
-                                        <button class="btn btn-outline-danger btn-sm px-2 py-1" type="submit" name="action" value="remove:@index">🗑️</button>
+                                        <button class="btn btn-outline-danger btn-sm px-2 py-1" type="submit" name="submitAction" value="remove:@index">🗑️</button>
                                     </td>
                                 </tr>
                             }
@@ -127,10 +145,10 @@
         <!-- Card Footer Summary Layout -->
         <div class="card-footer bg-light p-3">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" type="submit" name="action" value="add-row">
+                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" type="submit" name="submitAction" value="add-row">
                     ➕ Add New Row
                 </button>
-                <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" type="submit" name="action" value="save" disabled="@(!DailyEntries?.Any() ?? true)">
+                <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" type="submit" name="submitAction" value="save" disabled="@(!DailyEntries?.Any() ?? true)">
                     💾 Save Entries
                 </button>
             </div>

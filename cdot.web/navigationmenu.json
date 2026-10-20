@@ -1,7 +1,7 @@
 {
   "Menu": [
     {
-      "Title": "Dashboard",
+      "Title": "Home",
       "Href": "/",
       "Icon": "🏠"
     },
@@ -47,6 +47,22 @@
           "Title": "Companies",
           "Href": "/admin/companies",
           "Icon": "🏢"
+        }
+      ]
+    },
+    {
+      "Title": "Settings",
+      "Icon": "⚙️",
+      "SubItems": [
+        {
+          "Title": "Passkeys",
+          "Href": "/manage-passkeys",
+          "Icon": "🔑"
+        },
+        {
+          "Title": "Setup 2FA",
+          "Href": "/setup-2fa",
+          "Icon": "🔒"
         }
       ]
     }
