@@ -1,113 +1,71 @@
 ﻿@page "/timesheet/weekly"
-@using Shared.Models
-@using cdotapp.Features.Lookups
+@namespace fdotwebapp.Pages.Timesheet
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
 @inject AuthenticationStateProvider AuthStateProvider
-@inject NavigationManager Nav
+@inject global::Infrastructure.Data.ImirsDbContext DbContext
 
 <div class="container-fluid px-4 py-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h2 class="fw-bold text-dark mb-0">Weekly Time Entry</h2>
-            <small class="text-muted">Stateless SSR Shift Grid Map Matrix</small>
-        </div>
+    
+    <!-- 1. Header Title -->
+    <div class="mb-3">
+        <h2 class="fw-bold text-dark mb-0">Weekly Time Entry</h2>
+        <small class="text-muted">Incremental Build: Step 2 (Reusable Day Summaries)</small>
     </div>
 
-    <!-- GET TRANSACTION FORM: Standard HTTP GET request to change and reload dates -->
-    <form method="get" action="/timesheet/weekly" data-enhance class="card border shadow-sm p-3 mb-3 w-100">
+    <!-- 2. Date Input Form -->
+    <form method="get" action="/timesheet/weekly" data-enhance="false" class="card border p-3 mb-3 w-100">
         <div style="max-width: 250px;">
             <label class="form-label text-dark small fw-bold text-uppercase mb-0">Selected Week Ending Date</label>
-            <input type="date" name="targetWeekDate" class="form-control form-control-sm bg-white mt-1" 
+            <input type="date" name="targetWeekDate" class="form-control form-control-sm mt-1" 
                    value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
         </div>
     </form>
 
-    <!-- POST TRANSACTION FORM: Submits modified grid cells statelessly together -->
-    <form method="post" @onsubmit="SaveWeeklyDataAsync" data-enhance class="card border shadow-sm bg-white mt-3">
-        <AntiforgeryToken />
-        
-        <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
-            <span class="fw-bold text-secondary text-uppercase small">Timesheet Matrix</span>
-            <button type="submit" class="btn btn-success fw-bold shadow-sm text-uppercase btn-sm">
-                💾 Save Week
-            </button>
-        </div>
-        
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.9rem;">
-                    <thead class="table-light text-uppercase font-monospace small">
-                        <tr>
-                            <th>Charge Code Info</th>
-                            <th class="text-center" style="width: 90px;">Mon</th>
-                            <th class="text-center" style="width: 90px;">Tue</th>
-                            <th class="text-center" style="width: 90px;">Wed</th>
-                            <th class="text-center" style="width: 90px;">Thu</th>
-                            <th class="text-center" style="width: 90px;">Fri</th>
-                            <th class="text-center" style="width: 90px;">Sat</th>
-                            <th class="text-center" style="width: 90px;">Sun</th>
-                            <th class="text-center fw-bold table-secondary" style="width: 100px;">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (WeeklyRows == null)
-                        {
-                            <tr>
-                                <td colspan="9" class="text-center py-4 text-muted">
-                                    Loading weekly records...
-                                </td>
-                            </tr>
-                        }
-                        else if (!WeeklyRows.Any())
-                        {
-                            <tr>
-                                <td colspan="9" class="text-center py-4 text-muted">
-                                    No time entries found matching the filter criteria for this week.
-                                </td>
-                            </tr>
-                        }
-                        else
-                        {
-                            @for (int i = 0; i < WeeklyRows.Count; i++)
-                            {
-                                var index = i;
-                                var row = WeeklyRows[index];
-                                
-                                <tr>
-                                    <td>
-                                        <div class="fw-bold text-dark">@row.ProjectName</div>
-                                        <div class="text-muted small">@row.SectionName / @row.TaskName</div>
-                                        
-                                        <input type="hidden" name="WeeklyRows[@index].ProjectName" value="@row.ProjectName" />
-                                        <input type="hidden" name="WeeklyRows[@index].SectionName" value="@row.SectionName" />
-                                        <input type="hidden" name="WeeklyRows[@index].TaskName" value="@row.TaskName" />
-                                    </td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Mon" value="@row.Mon" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Tue" value="@row.Tue" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Wed" value="@row.Wed" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Thu" value="@row.Thu" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Fri" value="@row.Fri" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Sat" value="@row.Sat" /></td>
-                                    <td class="p-1"><input type="number" class="form-control form-control-sm text-center border-0 bg-transparent" step="0.5" name="WeeklyRows[@index].Sun" value="@row.Sun" /></td>
-                                    <td class="text-center fw-bold table-secondary">
-                                        @(row.Mon + row.Tue + row.Wed + row.Thu + row.Fri + row.Sat + row.Sun)
-                                    </td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </form>
+    <!-- 3. Accordion List Framework -->
+    <div class="accordion shadow-sm border rounded bg-white" id="weeklyTimeAccordion">
+        @if (WeeklyDaysList != null)
+        {
+            @foreach (var day in WeeklyDaysList)
+            {
+                var dayId = $"pane_{day:yyyyMMdd}";
+                
+                <div class="accordion-item border-bottom">
+                    <h2 class="accordion-header" id="heading_@dayId">
+                        <button class="accordion-button collapsed py-3" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#collapse_@dayId" 
+                                aria-expanded="false" 
+                                aria-controls="collapse_@dayId">
+                            <span class="fw-bold text-dark fs-5">
+                                📆 @day.ToString("dddd, MMMM dd, yyyy")
+                            </span>
+                        </button>
+                    </h2>
+                    
+                    <div id="collapse_@dayId" class="accordion-collapse collapse" aria-labelledby="heading_@dayId" data-bs-parent="#weeklyTimeAccordion">
+                        <div class="accordion-body bg-light border-top p-3">
+                            
+                            <!-- 🟢 INSERTED ON DEMAND: Renders clean daily context summaries cleanly without nesting errors -->
+                            <WeeklyDaySummary TargetDate="@day" ProjectsList="@MasterProjectsList" />
+
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
 </div>
 
 @code {
-    [Parameter] [SupplyParameterFromQuery] public string? TargetWeekDate { get; set; }
-    [SupplyParameterFromForm] private List<WeeklyEntryRow>? WeeklyRows { get; set; }
+    [Parameter][SupplyParameterFromQuery] public string? TargetWeekDate { get; set; }
 
     private DateTime SelectedDate { get; set; } = DateTime.Today;
+    private List<DateTime> WeeklyDaysList { get; set; } = new();
+    private List<CdotOrData.Entities.Project> MasterProjectsList { get; set; } = new();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -116,46 +74,18 @@
             SelectedDate = parsedDate;
         }
 
-        if (WeeklyRows == null)
+        // 1. Fetch lookup records down safely at initialization
+        MasterProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
+
+        // 2. Calculate the beginning of the week (Monday through Sunday window)
+        int diff = (7 + (SelectedDate.DayOfWeek - DayOfWeek.Monday)) % 7;
+        DateTime startOfWeek = SelectedDate.AddDays(-1 * diff).Date;
+
+        // 3. Generate a clean flat list of the 7 calendar days
+        WeeklyDaysList.Clear();
+        for (int i = 0; i < 7; i++)
         {
-            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
-            
-            // Sync with your MediatR backend context natively:
-            // WeeklyRows = await Mediator.Send(new GetWeeklyTimeEntriesQuery(SelectedDate, currentUserId));
-
-            await Task.Delay(100); 
-            WeeklyRows = new List<WeeklyEntryRow>
-            {
-                new() { ProjectName = "Example Project A", SectionName = "Engineering", TaskName = "Development", Mon = 8, Tue = 8, Wed = 7.5, Thu = 8, Fri = 4 }
-            };
+            WeeklyDaysList.Add(startOfWeek.AddDays(i));
         }
-    }
-
-    private async Task SaveWeeklyDataAsync()
-    {
-        if (WeeklyRows == null || !WeeklyRows.Any()) return;
-
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
-
-        // var command = new SaveWeeklyTimeEntriesCommand(SelectedDate, WeeklyRows, currentUserId);
-        // bool isSaved = await Mediator.Send(command);
-
-        Nav.NavigateTo($"/timesheet/weekly?targetWeekDate={SelectedDate:yyyy-MM-dd}", forceLoad: true);
-    }
-
-    public class WeeklyEntryRow
-    {
-        public string ProjectName { get; set; } = string.Empty;
-        public string SectionName { get; set; } = string.Empty;
-        public string TaskName { get; set; } = string.Empty;
-        public double Mon { get; set; }
-        public double Tue { get; set; }
-        public double Wed { get; set; }
-        public double Thu { get; set; }
-        public double Fri { get; set; }
-        public double Sat { get; set; }
-        public double Sun { get; set; }
     }
 }

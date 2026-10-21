@@ -1,0 +1,87 @@
+﻿@namespace fdotwebapp.Pages.Timesheet
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject global::Infrastructure.Data.ImirsDbContext DbContext
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="fw-bold text-secondary text-uppercase small tracking-wider">Allocated Shift Records</span>
+    <!-- The Drill-Down Hook: Points context straight to your functional Daily.razor page -->
+    <a href="/timesheet/daily?targetDate=@TargetDate.ToString("yyyy-MM-dd")" class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase shadow-sm">
+        ✏️ Edit Daily Allocation
+    </a>
+</div>
+
+@if (DayEntries == null)
+{
+    <div class="text-center py-2 text-muted small">
+        Loading day records...
+    </div>
+}
+else if (!DayEntries.Any())
+{
+    <div class="text-muted p-2 bg-white rounded border small text-center font-monospace italic">
+        No shifts recorded for this day. Click "Edit Daily Allocation" to add entries.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered bg-white mb-0 small align-middle">
+            <thead class="table-secondary font-monospace text-uppercase small text-muted">
+                <tr>
+                    <th>Project Reference</th>
+                    <th>Section</th>
+                    <th>Task Designation</th>
+                    <th class="text-center" style="width: 90px;">Hours</th>
+                    <th>Comments</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in DayEntries)
+                {
+                    <tr>
+                        <td class="fw-bold text-dark">
+                            @(GetProjectName(entry.ProjectId))
+                        </td>
+                        <td class="text-secondary">@entry.Section</td>
+                        <td class="text-secondary">@entry.Task</td>
+                        <td class="text-center fw-bold text-primary bg-light-subtle">
+                            @entry.HoursWorked.ToString("0.00")
+                        </td>
+                        <td class="text-muted text-truncate" style="max-width: 300px;">
+                            @entry.Comments
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public DateTime TargetDate { get; set; }
+    [Parameter] public List<CdotOrData.Entities.Project>? ProjectsList { get; set; }
+
+    private List<global::CdotOrData.Entities.TimeEntry>? DayEntries { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+        // Query the database context flatly for just this specific day's records context
+        DayEntries = await DbContext.TimeEntries
+            .Where(e => e.EntryDate.Date == TargetDate.Date && e.UserId == currentUserId)
+            .OrderBy(e => e.TimeEntryId)
+            .ToListAsync<global::CdotOrData.Entities.TimeEntry>();
+    }
+
+    private string GetProjectName(string projectId)
+    {
+        if (ProjectsList == null) return projectId;
+        var proj = ProjectsList.FirstOrDefault(p => p.ProjectId.ToString() == projectId);
+        return proj != null ? proj.ProjectName : $"Project ID: {projectId}";
+    }
+}
