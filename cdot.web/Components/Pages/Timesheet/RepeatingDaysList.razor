@@ -1,47 +1,74 @@
 ﻿@namespace fdotwebapp.Pages.Timesheet
 
-<text>
-    @if (DaysCollection != null)
+@if (DaysCollection != null)
+{
+    @foreach (var day in DaysCollection)
     {
-        @foreach (var day in DaysCollection)
-        {
-            var dayId = $"pane_{day:yyyyMMdd}";
-            DailyHoursMap.TryGetValue(day.Date, out var hoursTotal);
-            
-            <div class="accordion-item border-bottom">
-                <h2 class="accordion-header" id="heading_@dayId">
-                    <button class="accordion-button collapsed py-3" 
-                            type="button" 
-                            data-bs-toggle="collapse" 
-                            data-bs-target="#collapse_@dayId" 
-                            aria-expanded="false" 
-                            aria-controls="collapse_@dayId">
-                        
-                        <div class="d-flex w-100 justify-content-between align-items-center pe-3">
-                            <span class="fw-bold text-dark fs-5">
-                                📆 @day.ToString("dddd, MMMM dd, yyyy")
-                            </span>
-                            <span class="badge bg-primary fs-6 px-3 py-1.5 shadow-sm">
-                                @hoursTotal.ToString("0.00") Hrs
-                            </span>
-                        </div>
-                        
-                    </button>
-                </h2>
-                
-                <!-- 🟢 CHANGED: Removed data-bs-parent to unlock independent multiline panel toggles -->
-                <div id="collapse_@dayId" class="accordion-collapse collapse" aria-labelledby="heading_@dayId">
-                    <div class="accordion-body bg-light border-top p-3">
-                        <WeeklyDaySummary TargetDate="@day" ProjectsList="@ProjectsCollection" />
+        var dayId = $"pane_{day:yyyyMMdd}";
+        DailyHoursMap.TryGetValue(day.Date, out var hoursTotal);
+        var dynamicStatusClass = GetAccordionStatusClass(day.Date);
+        
+        <div class="accordion-item border-bottom">
+            <h2 class="accordion-header" id="heading_@dayId">
+                <button class="accordion-button collapsed @dynamicStatusClass" 
+                        type="button" 
+                        data-bs-toggle="collapse" 
+                        data-bs-target="#collapse_@dayId" 
+                        aria-expanded="false" 
+                        aria-controls="collapse_@dayId">
+                    
+                    <div class="d-flex w-100 justify-content-between align-items-center pe-3">
+                        <span class="date-text">
+                            @GetStatusEmoji(day.Date) @day.ToString("dddd, MMMM dd, yyyy")
+                        </span>
+                        <span class="badge shadow-sm">
+                            @hoursTotal.ToString("0.00") Hrs
+                        </span>
                     </div>
+                    
+                </button>
+            </h2>
+            
+            <div id="collapse_@dayId" class="accordion-collapse collapse" aria-labelledby="heading_@dayId">
+                <div class="accordion-body bg-light border-top">
+                    <WeeklyDaySummary TargetDate="@day" ProjectsList="@ProjectsCollection" />
                 </div>
             </div>
-        }
+        </div>
     }
-</text>
+}
 
 @code {
     [Parameter] public List<DateTime>? DaysCollection { get; set; }
     [Parameter] public List<CdotOrData.Entities.Project>? ProjectsCollection { get; set; }
     [Parameter] public Dictionary<DateTime, decimal> DailyHoursMap { get; set; } = new();
+    [Parameter] public Dictionary<DateTime, string> DailyApprovalStatusMap { get; set; } = new();
+
+    private string GetAccordionStatusClass(DateTime date)
+    {
+        if (DailyApprovalStatusMap != null && DailyApprovalStatusMap.TryGetValue(date.Date, out var status))
+        {
+            return status.ToLower() switch
+            {
+                "approved" => "status-approved",
+                "rejected" or "disapproved" => "status-rejected",
+                _ => "status-draft"
+            };
+        }
+        return "status-draft";
+    }
+
+    private string GetStatusEmoji(DateTime date)
+    {
+        if (DailyApprovalStatusMap != null && DailyApprovalStatusMap.TryGetValue(date.Date, out var status))
+        {
+            return status.ToLower() switch
+            {
+                "approved" => "✅",
+                "rejected" or "disapproved" => "⚠️",
+                _ => "📆"
+            };
+        }
+        return "📆";
+    }
 }

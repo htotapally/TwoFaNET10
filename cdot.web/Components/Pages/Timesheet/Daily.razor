@@ -62,14 +62,14 @@
                             {
                                 var index = i;
                                 var row = DailyEntries[index];
-                                
+    
                                 <tr>
                                     <input type="hidden" name="RowIndex" value="@index" />
                                     <input type="hidden" name="TimeEntryId" value="@row.TimeEntryId" />
                                     <input type="hidden" name="UserId" value="@row.UserId" />
 
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <select class="form-select form-select-sm" name="CompanyId" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto;">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="CompanyId">
                                             <option value="">-- Select --</option>
                                             @foreach (var c in CompaniesList)
                                             {
@@ -77,8 +77,8 @@
                                             }
                                         </select>
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <select class="form-select form-select-sm" name="ProjectId" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto; max-width: 320px;">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="ProjectId" style="max-width: 320px;">
                                             <option value="">-- Select --</option>
                                             @foreach (var p in ProjectsList)
                                             {
@@ -86,8 +86,8 @@
                                             }
                                         </select>
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <select class="form-select form-select-sm" name="Section" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto;">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="Section">
                                             <option value="">-- Select --</option>
                                             @foreach (var s in SectionsList)
                                             {
@@ -95,8 +95,8 @@
                                             }
                                         </select>
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <select class="form-select form-select-sm" name="Task" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto; max-width: 220px;">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="Task" style="max-width: 220px;">
                                             <option value="">-- Select Task --</option>
                                             @foreach (var t in TasksList)
                                             {
@@ -104,17 +104,17 @@
                                             }
                                         </select>
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="HoursWorked" value="@row.HoursWorked" style="padding: 0.2rem 0.2rem; font-size: 0.775rem; height: auto;" />
+                                    <td class="compact-cell-hours">
+                                        <input type="number" class="form-control text-center fw-bold text-primary" step="0.25" min="0" max="24" name="HoursWorked" value="@row.HoursWorked" />
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <input type="text" class="form-control form-control-sm" name="Comments" value="@row.Comments" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto;" />
+                                    <td class="compact-cell">
+                                        <input type="text" class="form-control" name="Comments" value="@row.Comments" />
                                     </td>
-                                    <td class="text-muted bg-light small cdot-id-token text-truncate" style="padding: 0.3rem 0.4rem; font-size: 0.75rem; max-width: 140px;">
+                                    <td class="text-muted bg-light small cdot-id-token text-truncate" style="padding: 0.10em 0.4rem !important; font-size: 0.75rem; max-width: 140px; vertical-align: middle; border: 1px solid #dee2e6 !important;">
                                         @(string.IsNullOrWhiteSpace(row.AdminComments) ? "No remarks yet" : row.AdminComments)
                                     </td>
-                                    <td style="padding: 0.2rem 0.25rem;">
-                                        <select class="form-select form-select-sm text-center" name="VehicleUse" style="padding: 0.2rem 0.4rem; font-size: 0.775rem; height: auto;">
+                                    <td class="compact-cell">
+                                        <select class="form-select text-center" name="VehicleUse">
                                             <option value="0" selected="@(row.VehicleUse == "0")">None</option>
                                             <option value="0.25" selected="@(row.VehicleUse == "0.25")">0.25</option>
                                             <option value="0.5" selected="@(row.VehicleUse == "0.5")">0.50</option>
@@ -122,11 +122,14 @@
                                             <option value="1.0" selected="@(row.VehicleUse == "1.0")">1.00</option>
                                         </select>
                                     </td>
-                                    <td class="text-center" style="padding: 0.2rem 0.25rem;">
+                                    <td class="compact-cell-hours text-center">
                                         <button class="btn btn-outline-danger btn-sm p-1" type="submit" name="submitAction" value="remove:@index" style="line-height: 1; font-size: 0.75rem;">🗑️</button>
                                     </td>
                                 </tr>
                             }
+
+
+
                         }
                     </tbody>
                 </table>
