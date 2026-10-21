@@ -1,0 +1,21 @@
+
+/* =========================================================================
+   ⚡ ULTRA-COMPACT DATA MATRIX ADDITIONS (OVERRIDE BASES FOR DAILY SHIFTS)
+   ========================================================================= */
+
+.cdot-table tbody td {
+    padding: 0.2rem 0.25rem !important; /* Shaves padding to bare functional minimum */
+}
+
+.form-select-sm, .form-control-sm {
+    height: calc(1.5em + 0.4rem + 2px) !important;
+    padding: 0.2rem 0.4rem !important;
+    font-size: 0.775rem !important;
+    border-radius: 0.25rem !important;
+}
+
+table.cdot-table thead th {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.725rem !important;
+    letter-spacing: 0.2px !important;
+}

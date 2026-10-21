@@ -1,91 +1,29 @@
 ﻿@page "/timesheet/weekly"
 @namespace fdotwebapp.Pages.Timesheet
-@using System.Security.Claims
-@using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.EntityFrameworkCore
-@inject AuthenticationStateProvider AuthStateProvider
-@inject global::Infrastructure.Data.ImirsDbContext DbContext
+@inherits WeeklyBase
 
 <div class="container-fluid px-4 py-3">
     
-    <!-- 1. Header Title -->
+    <!-- Header Title -->
     <div class="mb-3">
         <h2 class="fw-bold text-dark mb-0">Weekly Time Entry</h2>
-        <small class="text-muted">Incremental Build: Step 2 (Reusable Day Summaries)</small>
+        <small class="text-muted">Stateless SSR Mode — Code-Behind Separation</small>
     </div>
 
-    <!-- 2. Date Input Form -->
-    <form method="get" action="/timesheet/weekly" data-enhance="false" class="card border p-3 mb-3 w-100">
-        <div style="max-width: 250px;">
-            <label class="form-label text-dark small fw-bold text-uppercase mb-0">Selected Week Ending Date</label>
-            <input type="date" name="targetWeekDate" class="form-control form-control-sm mt-1" 
+    <!-- Date Input Form Bar -->
+    <form method="get" action="/timesheet/weekly" data-enhance="false" class="card border p-3 mb-3 w-100 cdot-filter-bar">
+        <div class="cdot-calendar-box">
+            <label class="form-label uppercase">Selected Week Ending Date</label>
+            <input type="date" name="targetWeekDate" class="form-control form-control-sm bg-white mt-1" 
                    value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
         </div>
     </form>
 
-    <!-- 3. Accordion List Framework -->
-    <div class="accordion shadow-sm border rounded bg-white" id="weeklyTimeAccordion">
-        @if (WeeklyDaysList != null)
-        {
-            @foreach (var day in WeeklyDaysList)
-            {
-                var dayId = $"pane_{day:yyyyMMdd}";
-                
-                <div class="accordion-item border-bottom">
-                    <h2 class="accordion-header" id="heading_@dayId">
-                        <button class="accordion-button collapsed py-3" 
-                                type="button" 
-                                data-bs-toggle="collapse" 
-                                data-bs-target="#collapse_@dayId" 
-                                aria-expanded="false" 
-                                aria-controls="collapse_@dayId">
-                            <span class="fw-bold text-dark fs-5">
-                                📆 @day.ToString("dddd, MMMM dd, yyyy")
-                            </span>
-                        </button>
-                    </h2>
-                    
-                    <div id="collapse_@dayId" class="accordion-collapse collapse" aria-labelledby="heading_@dayId" data-bs-parent="#weeklyTimeAccordion">
-                        <div class="accordion-body bg-light border-top p-3">
-                            
-                            <!-- 🟢 INSERTED ON DEMAND: Renders clean daily context summaries cleanly without nesting errors -->
-                            <WeeklyDaySummary TargetDate="@day" ProjectsList="@MasterProjectsList" />
-
-                        </div>
-                    </div>
-                </div>
-            }
-        }
+    <!-- MASTER ACCORDION WRAPPER CONTAINER -->
+    <div class="accordion shadow-sm border rounded bg-white cdot-card" id="weeklyTimeAccordion">
+        <RepeatingDaysList DaysCollection="@WeeklyDaysList" 
+                           ProjectsCollection="@MasterProjectsList" 
+                           DailyHoursMap="@DailyHoursMap" />
     </div>
 
 </div>
-
-@code {
-    [Parameter][SupplyParameterFromQuery] public string? TargetWeekDate { get; set; }
-
-    private DateTime SelectedDate { get; set; } = DateTime.Today;
-    private List<DateTime> WeeklyDaysList { get; set; } = new();
-    private List<CdotOrData.Entities.Project> MasterProjectsList { get; set; } = new();
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (!string.IsNullOrWhiteSpace(TargetWeekDate) && DateTime.TryParse(TargetWeekDate, out var parsedDate))
-        {
-            SelectedDate = parsedDate;
-        }
-
-        // 1. Fetch lookup records down safely at initialization
-        MasterProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
-
-        // 2. Calculate the beginning of the week (Monday through Sunday window)
-        int diff = (7 + (SelectedDate.DayOfWeek - DayOfWeek.Monday)) % 7;
-        DateTime startOfWeek = SelectedDate.AddDays(-1 * diff).Date;
-
-        // 3. Generate a clean flat list of the 7 calendar days
-        WeeklyDaysList.Clear();
-        for (int i = 0; i < 7; i++)
-        {
-            WeeklyDaysList.Add(startOfWeek.AddDays(i));
-        }
-    }
-}
