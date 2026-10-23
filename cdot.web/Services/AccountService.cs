@@ -56,14 +56,14 @@ namespace cdotweb.Services
             return await _dbContext.Users
                 .AsNoTracking()
                 .Select(u => new UserDto(
-                    u.Id,                        // 1. Id (string)
-                    u.FirstName,                 // 2. FirstName (string?)
-                    u.LastName,                  // 3. LastName (string?)
-                    u.Email,                     // 4. Email (string?)
-                    u.TwoFactorEnabled,          // 5. TwoFactorEnabled (bool)
-                    DateTime.UtcNow              // 6. CreatedAt (DateTime?)
+                    u.Id,
+                    u.FirstName,
+                    u.LastName,
+                    u.Email,
+                    u.TwoFactorEnabled,
+                    DateTime.UtcNow
                 ))
-                .ToListAsync(); //
+                .ToListAsync();
         }
     }
 }

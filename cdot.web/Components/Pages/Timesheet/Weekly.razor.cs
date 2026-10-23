@@ -12,6 +12,9 @@ namespace fdotwebapp.Pages.Timesheet
 {
     public class WeeklyBase : ComponentBase
     {
+        // 🎯 THE FIX: Inject the HTTP client instance directly into the component scope
+        [Inject] protected HttpClient Http { get; set; } = default!;
+
         [Inject] protected ImirsDbContext DbContext { get; set; } = default!;
         [Inject] protected AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
@@ -20,8 +23,6 @@ namespace fdotwebapp.Pages.Timesheet
         protected DateTime SelectedDate { get; set; } = DateTime.Today;
         protected List<DateTime> WeeklyDaysList { get; set; } = new();
         protected List<Project> MasterProjectsList { get; set; } = new();
-
-        // 🟢 ADDED: Tracking structure maps calculated daily hour numbers to date markers directly
         protected Dictionary<DateTime, decimal> DailyHoursMap { get; set; } = new();
 
         protected override async Task OnParametersSetAsync()
@@ -33,26 +34,38 @@ namespace fdotwebapp.Pages.Timesheet
 
             MasterProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
 
-            int diff = (7 + (SelectedDate.DayOfWeek - DayOfWeek.Monday)) % 7;
-            DateTime startOfWeek = SelectedDate.AddDays(-1 * diff).Date;
-            DateTime endOfWeek = startOfWeek.AddDays(7).Date;
-
             var authState = await AuthStateProvider.GetAuthenticationStateAsync();
             string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
-            // 🟢 ADDED: Extract aggregated summary totals directly from database records to ensure speed
-            var hoursGroup = await DbContext.TimeEntries
-                .Where(e => e.EntryDate.Date >= startOfWeek && e.EntryDate.Date < endOfWeek && e.UserId == currentUserId)
-                .GroupBy(e => e.EntryDate.Date)
-                .Select(g => new { g.Key, Total = g.Sum(e => (decimal)e.HoursWorked) })
-                .ToListAsync();
-
-            DailyHoursMap = hoursGroup.ToDictionary(x => x.Key, x => x.Total);
+            int diff = (7 + (SelectedDate.DayOfWeek - DayOfWeek.Monday)) % 7;
+            DateTime startOfWeek = SelectedDate.AddDays(-1 * diff).Date;
 
             WeeklyDaysList.Clear();
             for (int i = 0; i < 7; i++)
             {
                 WeeklyDaysList.Add(startOfWeek.AddDays(i));
+            }
+
+            try
+            {
+                string formattedDate = SelectedDate.ToString("yyyy-MM-dd");
+                string apiRoute = $"/api/time-entries/weekly/{formattedDate}/{currentUserId}";
+
+                // 🚀 Now compiled accurately as an active property instance call!
+                var responseEntries = await Http.GetFromJsonAsync<List<TimeEntry>>(apiRoute);
+                var entriesList = responseEntries ?? new List<TimeEntry>();
+
+                DailyHoursMap = entriesList
+                    .GroupBy(e => e.EntryDate.Date)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Sum(e => (decimal)e.HoursWorked)
+                    );
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Weekly Time Entry Web Service Error: {ex.Message}");
+                DailyHoursMap = new Dictionary<DateTime, decimal>();
             }
         }
     }

@@ -330,3 +330,22 @@ table.cdot-table thead th {
         background-color: #0f172a !important; /* Professional slate-charcoal fill */
         color: #ffffff !important;
     }
+/* =========================================================================
+   🧩 RADZEN COMPONENT LAYOUT DISPLAY OVERRIDES
+   ========================================================================= */
+
+/* Forces custom DropDownDataGrid containers to stretch and display text controls cleanly */
+.rz-dropdown-data-grid,
+.rz-lookup,
+.rz-dropdown {
+    display: inline-flex !important;
+    width: 100% !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.375rem !important;
+}
+
+    /* Normalizes input height inside the filter bar panel layout */
+    .rz-dropdown-data-grid .rz-helper-hidden-accessible {
+        display: none !important;
+    }

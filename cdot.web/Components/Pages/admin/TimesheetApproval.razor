@@ -1,0 +1,341 @@
+﻿@page "/admin/timesheet-approval"
+@namespace fdotwebapp.Pages.Admin
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = "CanViewReports")]
+@rendermode @(Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer)
+@using CdotOrData.Entities;
+@using Microsoft.EntityFrameworkCore
+@using Radzen
+@using Radzen.Blazor
+
+@inject NavigationManager NavManager
+@inject IHttpContextAccessor HttpContextAccessor
+@inject global::Infrastructure.Data.ImirsDbContext imirsDbContext
+
+<div class="container-fluid px-3 py-2">
+
+    <!-- Header Title Block Area -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">Timesheet Approval Dashboard</h5>
+            <small class="text-muted" style="font-size: 0.75rem;">Radzen Advanced Master-Detail Grid Mode</small>
+        </div>
+    </div>
+
+    <!-- FILTER BAR: Dual-Constraint Layout Panel -->
+    <div class="card border mb-2 w-100 cdot-filter-bar shadow-none" style="padding: 0.5rem 0.75rem !important;">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap" Style="width: 100%;">
+            
+            <!-- User Selector Dropdown -->
+            <div style="min-width: 240px; max-width: 320px;">
+                <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Select Employee</label>
+                <select class="form-select form-select-sm bg-white" 
+                        value="@SelectedUserId" 
+                        @onchange="@((ChangeEventArgs e) => HandleUserSelection(e.Value?.ToString() ?? ""))"
+                        style="width: 100%; font-size: 0.775rem; height: calc(1.5em + 0.4rem + 2px); border: 1px solid #cbd5e1; border-radius: 0.375rem; padding: 0.2rem 0.5rem;">
+                    <option value="">-- Select An Employee --</option>
+                    @if (EmployeesList != null)
+                    {
+                        @foreach (var emp in EmployeesList)
+                        {
+                            <option value="@emp.UserId">@emp.FullName</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Week Ending Date Selector -->
+            <div style="min-width: 180px; max-width: 220px;">
+                <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Week Ending Date</label>
+                <input type="date" class="form-control form-control-sm bg-white" 
+                       value="@TargetWeekDate.ToString("yyyy-MM-dd")" 
+                       @onchange="OnDateChanged" 
+                       style="padding: 0.2rem 0.4rem; font-size: 0.8rem; height: calc(1.5em + 0.4rem + 2px);" />
+            </div>
+
+        </RadzenStack>
+    </div>
+
+
+    <!-- GRID WORKSPACE: Master-Detail Workflow Grid Tracking -->
+    <div class="card bg-white cdot-card m-0 shadow-none border">
+        @if (string.IsNullOrEmpty(SelectedUserId))
+        {
+            <div class="text-center py-4 text-muted small">
+                🔍 Please select an employee from the dropdown filter above to audit shift history.
+            </div>
+        }
+        else if (IsLoading)
+        {
+            <div class="text-center py-4 text-muted small">
+                ⏳ Processing timesheet data matrix context layers...
+            </div>
+        }
+        else
+        {
+            <RadzenDataGrid @ref="grid" 
+                            AllowFiltering="false" 
+                            AllowPaging="false" 
+                            AllowSorting="false" 
+                            Data="@WeeklySummaryList" 
+                            TItem="DaySummaryViewModel" 
+                            RowRender="@OnRowRender"
+                            Density="Density.Compact" 
+                            GridLines="DataGridGridLines.Both"
+                            Style="font-size: 0.775rem;">
+
+                <Template Context="daySummary">
+                    <div class="p-2 bg-light border-top">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="uppercase-sub-label" style="font-size: 0.725rem; font-weight: 600; color: #475569;">
+                                ALLOCATED SHIFT RECORDS FOR @daySummary.Date.ToString("MM/dd/yyyy")
+                            </span>
+                            <div>
+                                <RadzenButton Text="Approve Day" Icon="check" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Approved"))" Class="me-1" Style="font-size: 0.7rem; padding: 2px 6px;" />
+                                <RadzenButton Text="Reject Day" Icon="close" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Rejected"))" Style="font-size: 0.7rem; padding: 2px 6px;" />
+                            </div>
+                        </div>
+
+                        @if (daySummary.Entries == null || !daySummary.Entries.Any())
+                        {
+                            <div class="text-muted p-2 bg-white rounded border text-center font-monospace italic" style="font-size: 0.725rem;">
+                                No shifts recorded for this day.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive bg-white rounded border">
+                                <table class="table table-bordered align-middle mb-0 cdot-table" style="margin-bottom: 0 !important;">
+                                    <thead>
+                                        <tr style="background-color: #f1f5f9 !important;">
+                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Project Reference</th>
+                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Section</th>
+                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Task Designation</th>
+                                            <th class="text-center" style="width: 80px; padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Hours</th>
+                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Comments</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var entry in daySummary.Entries)
+                                        {
+                                            <tr>
+                                                <td class="compact-cell text-dark text-truncate" style="max-width: 240px; padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
+                                                    @(GetProjectName(entry.ProjectId))
+                                                </td>
+                                                <td class="compact-cell text-secondary" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
+                                                    @entry.Section
+                                                </td>
+                                                <td class="compact-cell text-secondary" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
+                                                    @entry.Task
+                                                </td>
+                                                <td class="compact-cell-hours text-center text-primary bg-light-subtle" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
+                                                    @entry.HoursWorked.ToString("0.00")
+                                                </td>
+                                                <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 300px; padding: 0.25rem 0.5rem !important; font-size: 0.75rem;">
+                                                    @entry.Comments
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </Template>
+
+
+                <Columns>
+                    <RadzenDataGridColumn TItem="DaySummaryViewModel" Property="Date" Title="Calendar Date" Width="220px">
+                        <Template Context="daySummary">
+                            <span>📅 @daySummary.Date.ToString("dddd, MMMM dd, yyyy")</span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="DaySummaryViewModel" Property="TotalHours" Title="Total Hours Worked" Width="140px" TextAlign="TextAlign.Center">
+                        <Template Context="daySummary">
+                            <span class="badge text-white px-2 py-1" style="font-size: 0.7rem; font-weight: 500; background-color: #0f172a !important; border-radius: 4px;">
+                                @daySummary.TotalHours.ToString("0.00") Hrs
+                            </span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="DaySummaryViewModel" Property="WorkflowStatus" Title="Workflow Status Tracker" TextAlign="TextAlign.Center">
+                        <Template Context="daySummary">
+                            <span class="badge text-white px-2 py-1" style="font-size: 0.7rem; font-weight: 500; background-color: @GetStatusBadgeColor(daySummary.WorkflowStatus); border-radius: 4px;">
+                                @daySummary.WorkflowStatus
+                            </span>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </div>
+
+</div>
+
+@code {
+    private string? SelectedUserId { get; set; }
+    private DateTime TargetWeekDate { get; set; } = DateTime.Today;
+    private bool IsLoading { get; set; } = false;
+
+    private RadzenDataGrid<DaySummaryViewModel>? grid;
+    private List<EmployeeLookup> EmployeesList { get; set; } = new();
+    private List<TimeEntry> ShiftRecords { get; set; } = new();
+    private List<Project> MasterProjectsList { get; set; } = new();
+    private List<DaySummaryViewModel> WeeklySummaryList { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            MasterProjectsList = await imirsDbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
+
+            using var handler = new HttpClientHandler { UseCookies = true };
+            using var client = new HttpClient(handler);
+            client.BaseAddress = new Uri(NavManager.BaseUri);
+            
+            var cookieHeader = HttpContextAccessor.HttpContext?.Request.Headers["Cookie"].ToString();
+            if (!string.IsNullOrEmpty(cookieHeader))
+            {
+                client.DefaultRequestHeaders.Add("Cookie", cookieHeader);
+            }
+            
+            var apiUsers = await client.GetFromJsonAsync<List<Shared.Models.UserDto>>("/api/account/users");
+            if (apiUsers != null)
+            {
+                EmployeesList = apiUsers
+                    .Select(u => new EmployeeLookup 
+                    { 
+                        UserId = u.Id, 
+                        FullName = u.LastName + ", " + u.FirstName
+                    })
+                    .OrderBy(u => u.FullName)
+                    .ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"API Handshake Interruption Logged: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleUserSelection(string value)
+    {
+        SelectedUserId = value;
+        await LoadTimesheetDataForSelectedUser();
+    }
+
+    private async Task OnDateChanged(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var parsedDate))
+        {
+            TargetWeekDate = parsedDate;
+            await LoadTimesheetDataForSelectedUser();
+        }
+    }
+
+
+    private async Task LoadTimesheetDataForSelectedUser()
+    {
+        if (string.IsNullOrEmpty(SelectedUserId)) return;
+
+        IsLoading = true;
+        try
+        {
+            // 🎯 CONPLETE SYNC: Uses the exact Monday-to-Sunday calculation rule from your weekly view context
+            int diff = (7 + (TargetWeekDate.DayOfWeek - DayOfWeek.Monday)) % 7;
+            DateTime startWeekDate = TargetWeekDate.AddDays(-1 * diff).Date;
+            DateTime endWeekDate = startWeekDate.AddDays(7).Date;
+            
+            ShiftRecords = await imirsDbContext.TimeEntries
+                .Where(e => e.UserId == SelectedUserId && 
+                            e.EntryDate.Date >= startWeekDate && 
+                            e.EntryDate.Date < endWeekDate)
+                .OrderBy(e => e.EntryDate)
+                .ToListAsync();
+
+            WeeklySummaryList.Clear();
+            for (int i = 0; i < 7; i++)
+            {
+                var loopDate = startWeekDate.AddDays(i);
+                var dayEntries = ShiftRecords.Where(e => e.EntryDate.Date == loopDate).ToList();
+                
+                string status = "Draft";
+                if (dayEntries.Any(e => e.Status == "Rejected")) status = "Rejected";
+                else if (dayEntries.Any() && dayEntries.All(e => e.Status == "Approved")) status = "Approved";
+
+                WeeklySummaryList.Add(new DaySummaryViewModel
+                {
+                    Date = loopDate,
+                    Entries = dayEntries,
+                    TotalHours = dayEntries.Sum(e => (decimal)e.HoursWorked),
+                    WorkflowStatus = status
+                });
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OnRowRender(RowRenderEventArgs<DaySummaryViewModel> args)
+    {
+        if (args.Data.WorkflowStatus == "Approved")
+        {
+            args.Attributes.Add("style", "background-color: #f0fdf4; color: #14532d; border-left: 3px solid #16a34a;");
+        }
+        else if (args.Data.WorkflowStatus == "Rejected")
+        {
+            args.Attributes.Add("style", "background-color: #fef2f2; color: #7f1d1d; border-left: 3px solid #dc2626;");
+        }
+        else
+        {
+            args.Attributes.Add("style", "background-color: #f8fafc; color: #334155; border-left: 3px solid #94a3b8;");
+        }
+    }
+
+    private string GetStatusBadgeColor(string status) => status switch
+    {
+        "Approved" => "#16a34a",
+        "Rejected" => "#dc2626",
+        _ => "#64748b"
+    };
+
+    private string GetProjectName(string projectId)
+    {
+        if (MasterProjectsList == null) return projectId;
+        var proj = MasterProjectsList.FirstOrDefault(p => p.ProjectId.ToString() == projectId);
+        return proj != null ? proj.ProjectName : $"Project ID: {projectId}";
+    }
+
+    private async Task UpdateDayStatus(DateTime date, string newStatus)
+    {
+        var targetEntries = ShiftRecords.Where(e => e.EntryDate.Date == date.Date).ToList();
+        foreach (var entry in targetEntries)
+        {
+            entry.Status = newStatus;
+            imirsDbContext.Entry(entry).State = EntityState.Modified;
+        }
+        await imirsDbContext.SaveChangesAsync();
+        await LoadTimesheetDataForSelectedUser(); 
+    }
+
+    public class EmployeeLookup
+    {
+        public string? UserId { get; set; }
+        public string? FullName { get; set; }
+    }
+
+    public class DaySummaryViewModel
+    {
+        public DateTime Date { get; set; }
+        public List<TimeEntry> Entries { get; set; } = new();
+        public decimal TotalHours { get; set; }
+        public string WorkflowStatus { get; set; } = "Draft";
+    }
+}
