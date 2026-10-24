@@ -268,53 +268,71 @@ public static class AuthenticationEndpoints
 
         var adminGroup = app.MapGroup("api/admin");
 
-        // 🌟 THE FINALIZE CURE: Convert to a clean, query-bound HTTP GET route!
-        // This accepts empty initial requests natively and prevents form-body exceptions completely.
-        adminGroup.MapGet("reports", async (
+        adminGroup.MapGet("/reports", async (
             [FromQuery] string? startDate,
             [FromQuery] string? endDate,
             [FromQuery] string? projectId,
+            [FromQuery] string? section,
+            [FromQuery] string? task,
+            [FromQuery] string? subtask,
             [FromQuery] string? userId,
-            UserManager<ApplicationUser> userManager,
-            ImirsDbContext dbContext) =>
+            [FromServices] ImirsDbContext dbContext) =>
         {
-            var query = dbContext.TimeEntries.AsQueryable();
+            var query = dbContext.TimeEntries.AsNoTracking();
 
+            // 1. Apply Chronological Filters safely
+            if (DateTime.TryParse(startDate, out var parsedStart))
+                query = query.Where(e => e.EntryDate >= parsedStart);
+
+            if (DateTime.TryParse(endDate, out var parsedEnd))
+                query = query.Where(e => e.EntryDate <= parsedEnd);
+
+            // 2. Apply Text constraints if populated
             if (!string.IsNullOrWhiteSpace(projectId))
-            {
                 query = query.Where(e => e.ProjectId == projectId);
-            }
 
             if (!string.IsNullOrWhiteSpace(userId))
-            {
                 query = query.Where(e => e.UserId == userId);
-            }
 
-            if (DateTime.TryParse(startDate, out var start))
-            {
-                query = query.Where(e => e.EntryDate >= start);
-            }
+            if (!string.IsNullOrWhiteSpace(section))
+                query = query.Where(e => e.Section == section);
 
-            if (DateTime.TryParse(endDate, out var end))
-            {
-                query = query.Where(e => e.EntryDate <= end);
-            }
+            if (!string.IsNullOrWhiteSpace(task))
+                query = query.Where(e => e.Task == task);
 
-            var databaseRecords = await query
+            if (!string.IsNullOrWhiteSpace(subtask))
+                query = query.Where(e => e.Subtask == subtask);
+
+            // 🎯 THE CRITICAL SYSTEM FIX: Explicit projection assigns data to your structural DTO properties
+            var reportRows = await query
                 .OrderByDescending(e => e.EntryDate)
+                .Select(e => new Shared.Models.TimeEntryDto
+                {
+                    TimeEntryId = e.TimeEntryId,
+                    UserId = e.UserId,
+                    EntryDate = e.EntryDate,
+                    ProjectId = e.ProjectId,
+
+                    // 🚀 MAP THESE COLUMNS: Links direct database values straight out to the network pipe
+                    Section = e.Section,
+                    Task = e.Task,
+                    Subtask = e.Subtask,
+
+                    HoursWorked = e.HoursWorked,
+                    OtHoursWorked = e.OtHoursWorked,
+                    VehicleUse = e.VehicleUse,
+                    Comments = e.Comments,
+                    DateTimeEntered = e.DateTimeEntered,
+                    DateSubmitted = e.DateSubmitted,
+
+                    Status = e.Status,
+                    DateApproved = e.DateApproved,
+                    ApprovedBy = e.ApprovedBy,
+                    AdminComments = e.AdminComments
+                })
                 .ToListAsync();
 
-            var reportPayload = databaseRecords.Select(entry => new TimeEntryDto
-            {
-                TimeEntryId = entry.TimeEntryId,
-                UserId = entry.UserId,
-                EntryDate = entry.EntryDate,
-                HoursWorked = (decimal)entry.HoursWorked,
-                Comments = entry.Comments,
-                Status = entry.Status
-            }).ToList();
-
-            return Results.Ok(reportPayload);
+            return Results.Ok(reportRows);
         })
         .RequireAuthorization("CanViewUsers")
         .DisableAntiforgery() // 🚀 Safe and lean for read-only query lookups!
