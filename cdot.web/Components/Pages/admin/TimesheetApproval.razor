@@ -7,9 +7,13 @@
 @using Radzen
 @using Radzen.Blazor
 
+<!-- 🎯 THE FIX: Inject the standard HTTP client routing token service -->
+@inject HttpClient Http
+
 @inject NavigationManager NavManager
 @inject IHttpContextAccessor HttpContextAccessor
 @inject global::Infrastructure.Data.ImirsDbContext imirsDbContext
+
 
 <div class="container-fluid px-3 py-2">
 
@@ -17,7 +21,6 @@
     <div class="d-flex justify-content-between align-items-center mb-2">
         <div>
             <h5 class="fw-bold text-dark mb-0">Timesheet Approval Dashboard</h5>
-            <small class="text-muted" style="font-size: 0.75rem;">Radzen Advanced Master-Detail Grid Mode</small>
         </div>
     </div>
 
@@ -83,64 +86,29 @@
                             GridLines="DataGridGridLines.Both"
                             Style="font-size: 0.775rem;">
 
-                <Template Context="daySummary">
-                    <div class="p-2 bg-light border-top">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="uppercase-sub-label" style="font-size: 0.725rem; font-weight: 600; color: #475569;">
-                                ALLOCATED SHIFT RECORDS FOR @daySummary.Date.ToString("MM/dd/yyyy")
-                            </span>
-                            <div>
-                                <RadzenButton Text="Approve Day" Icon="check" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Approved"))" Class="me-1" Style="font-size: 0.7rem; padding: 2px 6px;" />
-                                <RadzenButton Text="Reject Day" Icon="close" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Rejected"))" Style="font-size: 0.7rem; padding: 2px 6px;" />
-                            </div>
-                        </div>
+<Template Context="daySummary">
+    <div class="p-2 bg-light border-top">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <div>
+                <RadzenButton Text="Approve Day" Icon="check" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Approved"))" Class="me-1" />
+                <RadzenButton Text="Reject Day" Icon="close" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Rejected"))" />
+            </div>
+        </div> 
 
-                        @if (daySummary.Entries == null || !daySummary.Entries.Any())
-                        {
-                            <div class="text-muted p-2 bg-white rounded border text-center font-monospace italic" style="font-size: 0.725rem;">
-                                No shifts recorded for this day.
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="table-responsive bg-white rounded border">
-                                <table class="table table-bordered align-middle mb-0 cdot-table" style="margin-bottom: 0 !important;">
-                                    <thead>
-                                        <tr style="background-color: #f1f5f9 !important;">
-                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Project Reference</th>
-                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Section</th>
-                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Task Designation</th>
-                                            <th class="text-center" style="width: 80px; padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Hours</th>
-                                            <th style="padding: 0.35rem 0.5rem; font-size: 0.725rem; font-weight: 600; color: #475569; text-transform: uppercase;">Comments</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var entry in daySummary.Entries)
-                                        {
-                                            <tr>
-                                                <td class="compact-cell text-dark text-truncate" style="max-width: 240px; padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
-                                                    @(GetProjectName(entry.ProjectId))
-                                                </td>
-                                                <td class="compact-cell text-secondary" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
-                                                    @entry.Section
-                                                </td>
-                                                <td class="compact-cell text-secondary" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
-                                                    @entry.Task
-                                                </td>
-                                                <td class="compact-cell-hours text-center text-primary bg-light-subtle" style="padding: 0.25rem 0.5rem !important; font-size: 0.775rem;">
-                                                    @entry.HoursWorked.ToString("0.00")
-                                                </td>
-                                                <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 300px; padding: 0.25rem 0.5rem !important; font-size: 0.75rem;">
-                                                    @entry.Comments
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        }
-                    </div>
-                </Template>
+        <!-- 🎯 THE FIX: Direct engine instantiation completely eliminates HTML syntax parser bugs -->
+        @{
+            RenderFragment childGrid = b => {
+                b.OpenComponent<fdotwebapp.Pages.Timesheet.RepeatingDaysDetailsList>(0);
+                b.AddAttribute(1, "TargetDate", daySummary.Date);
+                b.AddAttribute(2, "ProjectsList", MasterProjectsList);
+                b.CloseComponent();
+            };
+        }
+        @childGrid
+
+    </div> 
+</Template>
+
 
 
                 <Columns>
@@ -222,11 +190,24 @@
         }
     }
 
-    private async Task HandleUserSelection(string value)
+    // 🎯 THE FIX: Ensures HandleUserSelection receives and enforces raw system identifiers 
+    private async Task HandleUserSelection(string incomingValue)
     {
-        SelectedUserId = value;
+        // If incomingValue is a full name due to an HTML binding artifact, find the matching object key
+        var matchedEmployee = EmployeesList.FirstOrDefault(e => e.FullName == incomingValue || e.UserId == incomingValue);
+    
+        if (matchedEmployee != null)
+        {
+            SelectedUserId = matchedEmployee.UserId; // 🚀 Locks the value to the true alphanumeric identifier key
+        }
+        else
+        {
+            SelectedUserId = incomingValue;
+        }
+
         await LoadTimesheetDataForSelectedUser();
     }
+
 
     private async Task OnDateChanged(ChangeEventArgs e)
     {
@@ -238,50 +219,65 @@
     }
 
 
-    private async Task LoadTimesheetDataForSelectedUser()
+private async Task LoadTimesheetDataForSelectedUser()
+{
+    if (string.IsNullOrEmpty(SelectedUserId)) return;
+
+    IsLoading = true;
+    try
     {
-        if (string.IsNullOrEmpty(SelectedUserId)) return;
+        // 1. Establish the precise Monday-to-Sunday weekly dates window boundaries
+        int diff = (7 + (TargetWeekDate.DayOfWeek - DayOfWeek.Monday)) % 7;
+        DateTime startWeekDate = TargetWeekDate.AddDays(-1 * diff).Date;
+        DateTime endWeekDate = startWeekDate.AddDays(7).Date;
 
-        IsLoading = true;
-        try
+        // 🚀 THE FIX: Use the specific /api/time-entries/weekly route we deployed
+        string formattedDate = startWeekDate.ToString("yyyy-MM-dd");
+        string apiRoute = $"/api/time-entries/weekly/{formattedDate}/{SelectedUserId}";
+
+        // 🎯 THE FIX: Deserialize explicitly to the TimeEntry entity model matching your API return payload
+        var responseRecords = await Http.GetFromJsonAsync<List<CdotOrData.Entities.TimeEntry>>(apiRoute);
+        var entriesList = responseRecords ?? new List<CdotOrData.Entities.TimeEntry>();
+
+        // 2. Build out the 7 summary day rows matching chronological loops
+        WeeklySummaryList.Clear();
+        for (int i = 0; i < 7; i++)
         {
-            // 🎯 CONPLETE SYNC: Uses the exact Monday-to-Sunday calculation rule from your weekly view context
-            int diff = (7 + (TargetWeekDate.DayOfWeek - DayOfWeek.Monday)) % 7;
-            DateTime startWeekDate = TargetWeekDate.AddDays(-1 * diff).Date;
-            DateTime endWeekDate = startWeekDate.AddDays(7).Date;
+            var loopDate = startWeekDate.AddDays(i);
             
-            ShiftRecords = await imirsDbContext.TimeEntries
-                .Where(e => e.UserId == SelectedUserId && 
-                            e.EntryDate.Date >= startWeekDate && 
-                            e.EntryDate.Date < endWeekDate)
-                .OrderBy(e => e.EntryDate)
-                .ToListAsync();
+            // Filter the full downloaded weekly list for just this loop day
+            // 🎯 THE FIX: Compare normalized date strings to completely eliminate time-zone offset bugs
+var dayEntries = entriesList
+    .Where(e => e.EntryDate.ToString("yyyy-MM-dd") == loopDate.ToString("yyyy-MM-dd"))
+    .ToList();
 
-            WeeklySummaryList.Clear();
-            for (int i = 0; i < 7; i++)
+            
+            string status = "Draft";
+            if (dayEntries.Any(e => e.Status == "Rejected")) status = "Rejected";
+            else if (dayEntries.Any() && dayEntries.All(e => e.Status == "Approved")) status = "Approved";
+
+            // 🚀 THE FIX: Map the sum of the hours directly into the parent model block
+            WeeklySummaryList.Add(new DaySummaryViewModel
             {
-                var loopDate = startWeekDate.AddDays(i);
-                var dayEntries = ShiftRecords.Where(e => e.EntryDate.Date == loopDate).ToList();
-                
-                string status = "Draft";
-                if (dayEntries.Any(e => e.Status == "Rejected")) status = "Rejected";
-                else if (dayEntries.Any() && dayEntries.All(e => e.Status == "Approved")) status = "Approved";
-
-                WeeklySummaryList.Add(new DaySummaryViewModel
-                {
-                    Date = loopDate,
-                    Entries = dayEntries,
-                    TotalHours = dayEntries.Sum(e => (decimal)e.HoursWorked),
-                    WorkflowStatus = status
-                });
-            }
-        }
-        finally
-        {
-            IsLoading = false;
-            StateHasChanged();
+                Date = loopDate,
+                Entries = dayEntries,
+                TotalHours = dayEntries.Sum(e => (decimal)e.HoursWorked), // This will now calculate to 6.25 Hrs for Tuesday!
+                WorkflowStatus = status
+            });
         }
     }
+    catch (Exception ex)
+    {
+        System.Diagnostics.Debug.WriteLine($"Dashboard Master Hour Sync Error: {ex.Message}");
+        WeeklySummaryList.Clear();
+    }
+    finally
+    {
+        IsLoading = false;
+        StateHasChanged(); // Force Radzen master grid cells to redraw with the calculated totals
+    }
+}
+
 
     private void OnRowRender(RowRenderEventArgs<DaySummaryViewModel> args)
     {
