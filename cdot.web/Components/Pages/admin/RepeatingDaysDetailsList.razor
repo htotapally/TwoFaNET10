@@ -20,15 +20,17 @@ else
                     <th style="padding: 0.4rem 0.5rem;">Section</th>
                     <th style="padding: 0.4rem 0.5rem;">Task Designation</th>
                     <th class="text-center" style="width: 70px; padding: 0.4rem 0.5rem;">Hours</th>
-                    <th style="padding: 0.4rem 0.5rem;">User Comments</th>
-                    <th style="padding: 0.4rem 0.5rem; width: 300px;">Admin Remarks</th>
+                    <th style="padding: 0.4rem 0.5rem;">Comments</th>
+                    <!-- 🟢 THE MISSING COLUMNS: Ensure these are present in the active file -->
+                    <th style="padding: 0.4rem 0.5rem; width: 220px;">Admin Comments</th>
+                    <th class="text-center" style="padding: 0.4rem 0.5rem; width: 110px;">Status</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var entry in DayEntries)
                 {
                     <tr>
-                        <td class="compact-cell text-dark text-truncate" style="max-width: 200px;">
+                        <td class="compact-cell text-dark text-truncate" style="max-width: 280px;">
                             @(GetProjectName(entry.ProjectId))
                         </td>
                         <td class="compact-cell text-secondary">@entry.Section</td>
@@ -36,17 +38,19 @@ else
                         <td class="compact-cell-hours text-center text-primary bg-light-subtle">
                             @entry.HoursWorked.ToString("0.00")
                         </td>
-                        <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 200px;">
+                        <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 300px;">
                             @entry.Comments
                         </td>
-                        <td style="padding: 0.25rem 0.4rem;">
-                            <input type="text" 
-                                   class="form-control form-control-sm bg-white" 
-                                   placeholder="Add audit or review notes..."
-                                   @bind="entry.AdminComments" 
-                                   @bind:event="oninput"
-                                   maxlength="100"
-                                   style="font-size: 0.75rem; padding: 0.15rem 0.4rem; height: auto; border: 1px solid #cbd5e1; border-radius: 0.25rem;" />
+                        <!-- 🟢 Contextual Admin Remarks Output -->
+                        <td class="compact-cell text-secondary text-truncate" style="max-width: 220px; font-style: italic;">
+                            @(!string.IsNullOrWhiteSpace(entry.AdminComments) ? entry.AdminComments : "—")
+                        </td>
+                        <!-- 🟢 Status Context Badge -->
+                        <td class="compact-cell text-center" style="vertical-align: middle;">
+                            <span class="badge px-2 py-1 text-white" 
+                                  style="font-size: 0.65rem; font-weight: 500; border-radius: 4px; background-color: @GetStatusColor(entry.Status);">
+                                @(string.IsNullOrWhiteSpace(entry.Status) ? "Draft" : entry.Status)
+                            </span>
                         </td>
                     </tr>
                 }

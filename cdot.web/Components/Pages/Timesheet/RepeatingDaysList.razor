@@ -1,4 +1,9 @@
 ﻿@namespace fdotwebapp.Pages.Timesheet
+@using Microsoft.EntityFrameworkCore
+@inject global::Infrastructure.Data.ImirsDbContext DbContext
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
 
 @if (DaysCollection != null)
 {
@@ -6,7 +11,22 @@
     {
         var dayId = $"pane_{day:yyyyMMdd}";
         DailyHoursMap.TryGetValue(day.Date, out var hoursTotal);
-        var dynamicStatusClass = GetAccordionStatusClass(day.Date);
+        
+        // 🚀 THE FIX: Calculate status live per day to drive UI indicators automatically
+        var dayStatus = GetLiveDayStatus(day.Date);
+        var dynamicStatusClass = dayStatus switch
+        {
+            "Approved" => "status-approved",
+            "Rejected" => "status-rejected",
+            _ => "status-draft"
+        };
+        
+        var statusEmoji = dayStatus switch
+        {
+            "Approved" => "✅",
+            "Rejected" => "⚠️",
+            _ => "📆"
+        };
         
         <div class="accordion-item border-bottom">
             <h2 class="accordion-header" id="heading_@dayId">
@@ -19,7 +39,7 @@
                     
                     <div class="d-flex w-100 justify-content-between align-items-center pe-3">
                         <span class="date-text">
-                            @GetStatusEmoji(day.Date) @day.ToString("dddd, MMMM dd, yyyy")
+                            @statusEmoji @day.ToString("dddd, MMMM dd, yyyy")
                         </span>
                         <span class="badge shadow-sm">
                             @hoursTotal.ToString("0.00") Hrs
@@ -31,6 +51,7 @@
             
             <div id="collapse_@dayId" class="accordion-collapse collapse" aria-labelledby="heading_@dayId">
                 <div class="accordion-body bg-light border-top">
+                    <!-- Links cleanly down to your updated table component -->
                     <WeeklyDaySummary TargetDate="@day" ProjectsList="@ProjectsCollection" />
                 </div>
             </div>
@@ -42,33 +63,32 @@
     [Parameter] public List<DateTime>? DaysCollection { get; set; }
     [Parameter] public List<CdotOrData.Entities.Project>? ProjectsCollection { get; set; }
     [Parameter] public Dictionary<DateTime, decimal> DailyHoursMap { get; set; } = new();
-    [Parameter] public Dictionary<DateTime, string> DailyApprovalStatusMap { get; set; } = new();
 
-    private string GetAccordionStatusClass(DateTime date)
+    private List<CdotOrData.Entities.TimeEntry> AllCachedEntries { get; set; } = new();
+
+    protected override async Task OnParametersSetAsync()
     {
-        if (DailyApprovalStatusMap != null && DailyApprovalStatusMap.TryGetValue(date.Date, out var status))
+        if (DaysCollection != null && DaysCollection.Any())
         {
-            return status.ToLower() switch
-            {
-                "approved" => "status-approved",
-                "rejected" or "disapproved" => "status-rejected",
-                _ => "status-draft"
-            };
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+
+            DateTime start = DaysCollection.Min().Date;
+            DateTime end = DaysCollection.Max().AddDays(1).Date;
+
+            // Load the full week's worth of status values in one single fast trip
+            AllCachedEntries = await DbContext.TimeEntries
+                .Where(e => e.EntryDate >= start && e.EntryDate < end && e.UserId == currentUserId)
+                .ToListAsync();
         }
-        return "status-draft";
     }
 
-    private string GetStatusEmoji(DateTime date)
+    private string GetLiveDayStatus(DateTime date)
     {
-        if (DailyApprovalStatusMap != null && DailyApprovalStatusMap.TryGetValue(date.Date, out var status))
-        {
-            return status.ToLower() switch
-            {
-                "approved" => "✅",
-                "rejected" or "disapproved" => "⚠️",
-                _ => "📆"
-            };
-        }
-        return "📆";
+        var dayEntries = AllCachedEntries.Where(e => e.EntryDate.Date == date.Date).ToList();
+        if (!dayEntries.Any()) return "Draft";
+        if (dayEntries.Any(e => e.Status == "Rejected")) return "Rejected";
+        if (dayEntries.All(e => e.Status == "Approved")) return "Approved";
+        return "Draft";
     }
 }

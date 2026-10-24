@@ -222,6 +222,67 @@ namespace fdotwebapp.Pages.Admin
             }
         }
 
+        // Append this method directly inside your existing partial class file block:
+
+        protected async Task UpdateWholeWeekStatus(string newStatus)
+        {
+            if (WeeklySummaryList == null || !WeeklySummaryList.Any()) return;
+
+            IsLoading = true;
+            try
+            {
+                // 🚀 BULK LOOP: Iterates through all 7 summary card models loaded into the memory grid
+                foreach (var daySummary in WeeklySummaryList)
+                {
+                    if (daySummary.Entries != null && daySummary.Entries.Any())
+                    {
+                        foreach (var inputEntry in daySummary.Entries)
+                        {
+                            var dbEntry = await imirsDbContext.TimeEntries
+                                .FirstOrDefaultAsync(e => e.TimeEntryId == inputEntry.TimeEntryId);
+
+                            if (dbEntry != null)
+                            {
+                                dbEntry.Status = newStatus;
+                                dbEntry.DateApproved = DateTime.Now;
+
+                                // Captures live typed comment notes for all edited fields across the whole week matrix
+                                dbEntry.AdminComments = inputEntry.AdminComments;
+
+                                imirsDbContext.Entry(dbEntry).State = EntityState.Modified;
+                            }
+                        }
+                    }
+                }
+
+                // Commit all changes across the 7-day layout in one single step
+                await imirsDbContext.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to execute bulk weekly operational updates: {ex.Message}");
+            }
+            finally
+            {
+                IsLoading = false;
+                await LoadTimesheetDataForSelectedUser(); // Redraws layout matrices cleanly
+            }
+        }
+
+        // 🎯 THE FIX: Syncs text inputs straight to the master ViewModel collection list
+        protected void HandleChildEntryUpdate(CdotOrData.Entities.TimeEntry updatedEntry)
+        {
+            foreach (var daySummary in WeeklySummaryList)
+            {
+                var targetRecord = daySummary.Entries.FirstOrDefault(e => e.TimeEntryId == updatedEntry.TimeEntryId);
+                if (targetRecord != null)
+                {
+                    // Sync the text comment change directly inside the parent data layer memory heap
+                    targetRecord.AdminComments = updatedEntry.AdminComments;
+                    break;
+                }
+            }
+        }
 
         public class EmployeeLookup
         {
