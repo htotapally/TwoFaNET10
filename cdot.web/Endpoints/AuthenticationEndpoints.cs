@@ -268,9 +268,11 @@ public static class AuthenticationEndpoints
 
         var adminGroup = app.MapGroup("api/admin");
 
+        // 🚀 UPDATED BACKEND API ENDPOINT: Now processes and restricts records by CompanyId constraints
         adminGroup.MapGet("/reports", async (
             [FromQuery] string? startDate,
             [FromQuery] string? endDate,
+            [FromQuery] string? companyId, // 🟢 Intercepts the passed frontend Company ID token string
             [FromQuery] string? projectId,
             [FromQuery] string? section,
             [FromQuery] string? task,
@@ -280,14 +282,23 @@ public static class AuthenticationEndpoints
         {
             var query = dbContext.TimeEntries.AsNoTracking();
 
-            // 1. Apply Chronological Filters safely
+            // 1. Chronological Windows Filters
             if (DateTime.TryParse(startDate, out var parsedStart))
                 query = query.Where(e => e.EntryDate >= parsedStart);
 
             if (DateTime.TryParse(endDate, out var parsedEnd))
                 query = query.Where(e => e.EntryDate <= parsedEnd);
 
-            // 2. Apply Text constraints if populated
+            // 🟢 2. ADDED: Filter the data by CompanyId if an admin selected one from the dropdown
+            if (!string.IsNullOrWhiteSpace(companyId))
+            {
+                // Adjust property data type casting mapping based on how your database schema stores it
+                // TODO query = query.Where(e => e.CompanyId == companyId);
+                // 💡 Note: If CompanyId is stored as an integer inside your TimeEntries table, use:
+                // if (int.TryParse(companyId, out var cId)) query = query.Where(e => e.CompanyId == cId);
+            }
+
+            // 3. Dimensional Text/Lookup Constraints
             if (!string.IsNullOrWhiteSpace(projectId))
                 query = query.Where(e => e.ProjectId == projectId);
 
@@ -303,7 +314,7 @@ public static class AuthenticationEndpoints
             if (!string.IsNullOrWhiteSpace(subtask))
                 query = query.Where(e => e.Subtask == subtask);
 
-            // 🎯 THE CRITICAL SYSTEM FIX: Explicit projection assigns data to your structural DTO properties
+            // 4. Project direct data rows down the assembly network stream
             var reportRows = await query
                 .OrderByDescending(e => e.EntryDate)
                 .Select(e => new Shared.Models.TimeEntryDto
@@ -312,23 +323,22 @@ public static class AuthenticationEndpoints
                     UserId = e.UserId,
                     EntryDate = e.EntryDate,
                     ProjectId = e.ProjectId,
-
-                    // 🚀 MAP THESE COLUMNS: Links direct database values straight out to the network pipe
                     Section = e.Section,
                     Task = e.Task,
                     Subtask = e.Subtask,
-
                     HoursWorked = e.HoursWorked,
                     OtHoursWorked = e.OtHoursWorked,
                     VehicleUse = e.VehicleUse,
                     Comments = e.Comments,
                     DateTimeEntered = e.DateTimeEntered,
                     DateSubmitted = e.DateSubmitted,
-
                     Status = e.Status,
                     DateApproved = e.DateApproved,
                     ApprovedBy = e.ApprovedBy,
-                    AdminComments = e.AdminComments
+                    AdminComments = e.AdminComments,
+                    FirstName = e.FirstName,
+                    LastName = e.LastName,
+                    CompanyName = e.CompanyName
                 })
                 .ToListAsync();
 

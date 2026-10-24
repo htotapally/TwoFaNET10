@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CdotOrData.Entities
 {
-    [Table("TimeEntries", Schema = "dbo")]
+    [Table("v_TimeEntries", Schema = "dbo")]
     public class TimeEntry
     {
         [Key]
@@ -76,5 +76,18 @@ namespace CdotOrData.Entities
         [StringLength(10)]
         [Column("Status")]
         public string? Status { get; set; }
+
+        [StringLength(50)]
+        [Column("AgencyName")]
+        public string? CompanyName { get; set; }
+
+        [StringLength(20)]
+        [Column("FirstName")]
+        public string? FirstName { get; set; }
+
+        [StringLength(20)]
+        [Column("LastName")]
+        public string? LastName { get; set; }
+
     }
 }

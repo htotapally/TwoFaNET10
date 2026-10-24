@@ -22,7 +22,7 @@ namespace Infrastructure.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<TimeEntry>().ToTable("TimeEntries");
+            modelBuilder.Entity<TimeEntry>().ToTable("v_TimeEntries");
             modelBuilder.Entity<Company>().ToTable("Companies");
             modelBuilder.Entity<Project>().ToTable("Projects");
             modelBuilder.Entity<Sections>().ToTable("Sections");

@@ -28,5 +28,11 @@
         public DateTime? DateApproved { get; init; }
         public string? ApprovedBy { get; init; }
         public string? AdminComments { get; init; }
+
+        public string? FirstName { get; init; }
+        public string? LastName { get; init; }
+
+        public string? CompanyName { get; init; }
+
     }
 }

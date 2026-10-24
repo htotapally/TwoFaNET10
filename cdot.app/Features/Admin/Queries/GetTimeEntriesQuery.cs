@@ -35,7 +35,10 @@ public class GetTimeEntriesQueryHandler(ImirsDbContext db) : IRequestHandler<Get
                 DateApproved = t.DateApproved,
                 ApprovedBy = t.ApprovedBy,
                 AdminComments = t.AdminComments,
-                Status = t.Status
+                Status = t.Status,
+                FirstName = t.FirstName,
+                LastName = t.LastName,
+                CompanyName = t.CompanyName
             })
             .ToListAsync(cancellationToken);
     }
