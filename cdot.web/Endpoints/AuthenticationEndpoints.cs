@@ -103,6 +103,7 @@ public static class AuthenticationEndpoints
             // 2. Map them into your clean transmission data transfer object (DTO) model layout
             var usersListDto = identityUsers.Select(user => new UserDto
             {
+                Id = user.Id,
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,

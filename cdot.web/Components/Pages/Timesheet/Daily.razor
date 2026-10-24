@@ -2,63 +2,58 @@
 @namespace fdotwebapp.Pages.Timesheet
 @inherits DailyBase
 
-<div class="container-fluid px-4 py-3">
+<div class="container-fluid px-3 py-2">
 
     <!-- Header Title Block -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
         <div>
-            <h2 class="fw-bold text-dark mb-0">Daily Time Entry</h2>
-            <small class="text-muted">Stateless SSR Mode — Zero WebSocket Circuits</small>
+            <h5 class="fw-bold text-dark mb-0">Daily Time Entry</h5>
+            <small class="text-muted" style="font-size: 0.75rem;">Stateless SSR Mode</small>
         </div>
     </div>
 
     <!-- Date Selector Bar -->
-    <form method="get" action="/timesheet/daily" data-enhance="false" class="card border shadow-sm p-3 mb-3 w-100">
-        <div style="max-width: 250px;">
-            <label class="form-label text-dark small fw-bold text-uppercase mb-0">Date of Time Entry</label>
-            <input type="date" name="targetDate" class="form-control form-control-sm bg-white mt-1" 
-                   value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+    <form method="get" action="/timesheet/daily" data-enhance="false" class="card border p-2 mb-2 w-100 cdot-filter-bar shadow-none">
+        <div class="cdot-calendar-box">
+            <label class="form-label uppercase mb-1" style="font-size: 0.7rem;">Date of Time Entry</label>
+            <input type="date" name="targetDate" class="form-control form-control-sm bg-white" 
+                   value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" style="padding: 0.2rem 0.4rem; font-size: 0.8rem;" />
         </div>
     </form>
 
-    <!-- 🟢 CHANGED: Pointing action to the Minimal API endpoint and dropped @onsubmit -->
-    <form method="post" action="/api/timesheet/submit-daily" data-enhance="false" class="card border shadow-sm bg-white">
+    <!-- Timesheet Allocation Matrix Table Form -->
+    <form method="post" action="/api/timesheet/submit-daily" data-enhance="false" class="cdot-card m-0 shadow-none border">
         
-        <!-- 🟢 ADDED: Hidden field to pass the active selected date to the backend endpoint -->
         <input type="hidden" name="SelectedTargetDate" value="@SelectedDate.ToString("yyyy-MM-dd")" />
         <input type="hidden" name="ExtraRows" value="@(ExtraRows ?? 0)" />
-
+        
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover table-bordered align-middle mb-0" style="font-size: 0.85rem;">
-                    <thead class="table-light text-uppercase font-monospace small">
+                <table class="table table-hover table-bordered align-middle mb-0 cdot-table">
+                    <thead>
                         <tr>
-                            <th style="min-width: 150px;">Company</th>
-                            <th style="min-width: 150px;">Project</th>
-                            <th style="min-width: 150px;">Section</th>
-                            <th style="min-width: 150px;">Task</th>
-                            <th class="text-center" style="width: 90px;">Hours</th>
-                            <th>Comments</th>
-                            <th style="min-width: 150px;">Admin Comments</th>
-                            <th class="text-center" style="width: 110px;">Vehicle Use</th>
-                            <th class="text-center" style="width: 60px;">Action</th>
+                            <th style="min-width: 110px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Company</th>
+                            <th style="min-width: 260px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Project</th>
+                            <th style="min-width: 90px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Section</th>
+                            <th style="min-width: 180px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Task</th>
+                            <th class="text-center" style="width: 70px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Hours</th>
+                            <th style="padding: 0.4rem 0.5rem; font-size: 0.725rem;">Comments</th>
+                            <th style="min-width: 140px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Admin Comments</th>
+                            <th class="text-center" style="width: 95px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Vehicle</th>
+                            <th class="text-center" style="width: 45px; padding: 0.4rem 0.5rem; font-size: 0.725rem;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (DailyEntries == null)
                         {
                             <tr>
-                                <td colspan="9" class="text-center py-4 text-muted">
-                                    Loading timesheet layout...
-                                </td>
+                                <td colspan="9" class="text-center py-3 text-muted small">Loading timesheet layout...</td>
                             </tr>
                         }
                         else if (!DailyEntries.Any())
                         {
                             <tr>
-                                <td colspan="9" class="text-center py-4 text-muted font-italic">
-                                    No rows added. Click "Add New Row" below to start.
-                                </td>
+                                <td colspan="9" class="text-center py-3 text-muted small font-italic">No rows added. Click "Add New Row" below to start.</td>
                             </tr>
                         }
                         else
@@ -67,15 +62,14 @@
                             {
                                 var index = i;
                                 var row = DailyEntries[index];
-                                
+    
                                 <tr>
-                                    <!-- Hidden structural indices for mapping arrays manually -->
                                     <input type="hidden" name="RowIndex" value="@index" />
                                     <input type="hidden" name="TimeEntryId" value="@row.TimeEntryId" />
                                     <input type="hidden" name="UserId" value="@row.UserId" />
 
-                                    <td class="p-1">
-                                        <select class="form-select form-select-sm" name="CompanyId">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="CompanyId">
                                             <option value="">-- Select --</option>
                                             @foreach (var c in CompaniesList)
                                             {
@@ -83,8 +77,8 @@
                                             }
                                         </select>
                                     </td>
-                                    <td class="p-1">
-                                        <select class="form-select form-select-sm" name="ProjectId">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="ProjectId" style="max-width: 320px;">
                                             <option value="">-- Select --</option>
                                             @foreach (var p in ProjectsList)
                                             {
@@ -92,19 +86,17 @@
                                             }
                                         </select>
                                     </td>
-                                    
-                                    <td class="p-1">
-                                        <select class="form-select form-select-sm" name="Section">
-                                            <option value="">-- Select Section --</option>
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="Section">
+                                            <option value="">-- Select --</option>
                                             @foreach (var s in SectionsList)
                                             {
                                                 <option value="@s.Section" selected="@(s.Section == row.Section)">@s.Section</option>
                                             }
                                         </select>
                                     </td>
-
-                                    <td class="p-1">
-                                        <select class="form-select form-select-sm" name="Task">
+                                    <td class="compact-cell">
+                                        <select class="form-select" name="Task" style="max-width: 220px;">
                                             <option value="">-- Select Task --</option>
                                             @foreach (var t in TasksList)
                                             {
@@ -112,18 +104,17 @@
                                             }
                                         </select>
                                     </td>
-
-                                    <td class="p-1">
-                                        <input type="number" class="form-control form-control-sm text-center fw-bold text-primary" step="0.25" min="0" max="24" name="HoursWorked" value="@row.HoursWorked" />
+                                    <td class="compact-cell-hours">
+                                        <input type="number" class="form-control text-center fw-bold text-primary" step="0.25" min="0" max="24" name="HoursWorked" value="@row.HoursWorked" />
                                     </td>
-                                    <td class="p-1">
-                                        <input type="text" class="form-control form-control-sm" name="Comments" value="@row.Comments" />
+                                    <td class="compact-cell">
+                                        <input type="text" class="form-control" name="Comments" value="@row.Comments" />
                                     </td>
-                                    <td class="p-2 text-muted bg-light small font-monospace text-truncate" style="max-width: 180px;">
+                                    <td class="text-muted bg-light small cdot-id-token text-truncate" style="padding: 0.10em 0.4rem !important; font-size: 0.75rem; max-width: 140px; vertical-align: middle; border: 1px solid #dee2e6 !important;">
                                         @(string.IsNullOrWhiteSpace(row.AdminComments) ? "No remarks yet" : row.AdminComments)
                                     </td>
-                                    <td class="p-1">
-                                        <select class="form-select form-select-sm text-center" name="VehicleUse">
+                                    <td class="compact-cell">
+                                        <select class="form-select text-center" name="VehicleUse">
                                             <option value="0" selected="@(row.VehicleUse == "0")">None</option>
                                             <option value="0.25" selected="@(row.VehicleUse == "0.25")">0.25</option>
                                             <option value="0.5" selected="@(row.VehicleUse == "0.5")">0.50</option>
@@ -131,11 +122,14 @@
                                             <option value="1.0" selected="@(row.VehicleUse == "1.0")">1.00</option>
                                         </select>
                                     </td>
-                                    <td class="p-1 text-center">
-                                        <button class="btn btn-outline-danger btn-sm px-2 py-1" type="submit" name="submitAction" value="remove:@index">🗑️</button>
+                                    <td class="compact-cell-hours text-center">
+                                        <button class="btn btn-outline-danger btn-sm p-1" type="submit" name="submitAction" value="remove:@index" style="line-height: 1; font-size: 0.75rem;">🗑️</button>
                                     </td>
                                 </tr>
                             }
+
+
+
                         }
                     </tbody>
                 </table>
@@ -143,20 +137,20 @@
         </div>
 
         <!-- Card Footer Summary Layout -->
-        <div class="card-footer bg-light p-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn btn-outline-primary btn-sm fw-bold px-3 text-uppercase" type="submit" name="submitAction" value="add-row">
+        <div class="card-footer bg-light p-2 border-top">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <button class="btn btn-outline-primary btn-sm fw-bold px-2 py-1" type="submit" name="submitAction" value="add-row" style="font-size: 0.75rem;">
                     ➕ Add New Row
                 </button>
-                <button class="btn btn-success fw-bold px-4 text-uppercase shadow-sm" type="submit" name="submitAction" value="save" disabled="@(!DailyEntries?.Any() ?? true)">
+                <button class="btn btn-success btn-sm fw-bold px-3 py-1 text-uppercase shadow-sm" type="submit" name="submitAction" value="save" disabled="@(!DailyEntries?.Any() ?? true)" style="font-size: 0.75rem;">
                     💾 Save Entries
                 </button>
             </div>
-            <hr class="border-secondary-subtle my-2" />
+            <hr class="my-1 border-secondary-subtle" />
             <div class="d-flex align-items-center">
-                <p class="fw-bold text-secondary text-uppercase small font-monospace mb-0">
-                    Total Time Allocation for Shift:
-                    <span class="badge bg-primary fs-6 ms-2 px-3 py-1.5 shadow-sm font-sans-serif">@CalculateGrandTotal() Hrs</span>
+                <p class="fw-bold text-secondary text-uppercase mb-0" style="font-size: 0.7rem; font-family: monospace;">
+                    TOTAL TIME ALLOCATION FOR SHIFT:
+                    <span class="badge bg-primary fs-7 ms-1 px-2 py-1 shadow-sm">@CalculateGrandTotal() Hrs</span>
                 </p>
             </div>
         </div>

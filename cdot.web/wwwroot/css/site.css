@@ -59,8 +59,6 @@ html, body, .app-viewport-wrapper {
     border-bottom-right-radius: 0.375rem !important;
 }
 
-
-
 .copyright-center {
     color: #ffffff !important; /* Crisp white text to guarantee readability on dark blue */
     font-size: 0.85rem;
@@ -142,19 +140,26 @@ table thead th,
         display: none !important;
     }
 
-/* 5. Table Body Cell Elements */
-.cdot-table tbody td {
-    font-size: 0.825rem !important;
-    padding-top: 0.75rem !important;
-    padding-bottom: 0.75rem !important;
+/* 5. Table Body Cell Elements & Global Sizing Normalization */
+.cdot-table tbody td,
+.cdot-table tbody td.compact-cell,
+.cdot-table tbody td.compact-cell-hours,
+.cdot-table tbody td span,
+.cdot-table tbody td text {
+    font-size: 0.775rem !important; /* 🎯 Unified micro-text baseline scale across all sheets */
+    font-weight: 400 !important; /* 🎯 Restores uniform regular font thickness profiles globally */
+    line-height: 1.25 !important;
     color: #334155;
     vertical-align: middle;
 }
 
-.cdot-id-token {
-    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    color: #64748b;
-}
+    /* Monospace Coding Token Elements */
+    .cdot-table tbody td.cdot-id-token,
+    .cdot-id-token {
+        font-size: 0.75rem !important;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        color: #64748b;
+    }
 
 /* 6. Approved Pill Status Badges */
 .cdot-pill-btn {
@@ -187,3 +192,160 @@ table thead th,
     max-width: 180px; /* Constrains the calendar container from stretching */
     width: 100%;
 }
+
+.uppercase-sub-label {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #64748b !important;
+}
+
+/* =========================================================================
+   ⚡ ULTRA-COMPACT DATA MATRIX GRID CELL ALIGNMENTS
+   ========================================================================= */
+
+/* Overrides structural table cells to hit the precise 0.10em row constraint */
+.cdot-table tbody td.compact-cell {
+    padding: 0.10em 0.25rem !important;
+    vertical-align: middle !important;
+}
+
+/* Specific horizontal spacing tweak tailored for narrower metric inputs */
+.cdot-table tbody td.compact-cell-hours {
+    padding: 0.10em 0.15rem !important;
+    vertical-align: middle !important;
+}
+
+/* Forces form select components to step down safely into the micro row height */
+.cdot-table .form-select,
+.cdot-table .form-control {
+    background-color: #ffffff !important;
+    font-size: 0.775rem !important;
+    height: auto !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.25rem !important;
+    box-shadow: none !important;
+}
+
+/* Explicit internal buffer normalization rules for select wrapper structures */
+.cdot-table .form-select {
+    padding: 0.15rem 1.5rem 0.15rem 0.4rem !important;
+}
+
+/* Explicit internal buffer normalization rules for standard typing fields */
+.cdot-table .form-control {
+    padding: 0.15rem 0.4rem !important;
+}
+
+/* High-contrast explicit control rules centered on numerical value slots */
+.cdot-table input[type="number"].form-control {
+    padding: 0.15rem 0.2rem !important;
+}
+
+/* Standardized configuration mapping clean header row alignments */
+table.cdot-table thead th {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.725rem !important;
+    letter-spacing: 0.2px !important;
+}
+
+/* =========================================================================
+   🚦 DYNAMIC WORKFLOW ACCORDION STATES & HOUR BADGES
+   ========================================================================= */
+
+/* Base compression normalization rule targeting all status extensions */
+.accordion-item .accordion-button.status-approved,
+.accordion-item .accordion-button.status-rejected,
+.accordion-item .accordion-button.status-draft {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+    box-shadow: none !important;
+}
+
+/* Overrides default Bootstrap badge dimensions completely */
+.accordion-item .accordion-button span.badge {
+    font-size: 0.7rem !important;
+    font-weight: 500 !important;
+    padding: 2px 6px !important; /* Tightens the space around the text */
+    line-height: 1 !important; /* Perfectly centers the text vertically */
+    border-radius: 4px !important; /* Subtle, clean modern rectangle shape */
+    letter-spacing: 0.2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+}
+
+/* ✅ APPROVED STATE */
+.accordion-item .accordion-button.status-approved {
+    background-color: #f0fdf4 !important;
+    border-left: 3px solid #16a34a !important;
+}
+
+    .accordion-item .accordion-button.status-approved span.date-text {
+        color: #14532d !important;
+    }
+
+    .accordion-item .accordion-button.status-approved span.badge {
+        background-color: #16a34a !important; /* Forest green fill */
+        color: #ffffff !important;
+    }
+
+/* ❌ DISAPPROVED / REJECTED STATE */
+.accordion-item .accordion-button.status-rejected {
+    background-color: #fef2f2 !important;
+    border-left: 3px solid #dc2626 !important;
+}
+
+    .accordion-item .accordion-button.status-rejected span.date-text {
+        color: #7f1d1d !important;
+    }
+
+    .accordion-item .accordion-button.status-rejected span.badge {
+        background-color: #dc2626 !important; /* Crimson warning fill */
+        color: #ffffff !important;
+    }
+
+/* 📝 UNAPPROVED / IN-PROGRESS / DRAFT STATE */
+.accordion-item .accordion-button.status-draft {
+    background-color: #f8fafc !important;
+    border-left: 3px solid #94a3b8 !important;
+}
+
+    .accordion-item .accordion-button.status-draft:not(.collapsed) {
+        background-color: #e0f2fe !important;
+        border-left: 3px solid #0369a1 !important;
+    }
+
+    .accordion-item .accordion-button.status-draft span.date-text {
+        color: #334155 !important;
+    }
+
+    .accordion-item .accordion-button.status-draft:not(.collapsed) span.date-text {
+        color: #0369a1 !important;
+    }
+
+    .accordion-item .accordion-button.status-draft span.badge {
+        background-color: #0f172a !important; /* Professional slate-charcoal fill */
+        color: #ffffff !important;
+    }
+/* =========================================================================
+   🧩 RADZEN COMPONENT LAYOUT DISPLAY OVERRIDES
+   ========================================================================= */
+
+/* Forces custom DropDownDataGrid containers to stretch and display text controls cleanly */
+.rz-dropdown-data-grid,
+.rz-lookup,
+.rz-dropdown {
+    display: inline-flex !important;
+    width: 100% !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0.375rem !important;
+}
+
+    /* Normalizes input height inside the filter bar panel layout */
+    .rz-dropdown-data-grid .rz-helper-hidden-accessible {
+        display: none !important;
+    }
