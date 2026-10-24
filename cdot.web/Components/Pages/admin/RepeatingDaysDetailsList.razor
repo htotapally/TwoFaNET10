@@ -20,14 +20,15 @@ else
                     <th style="padding: 0.4rem 0.5rem;">Section</th>
                     <th style="padding: 0.4rem 0.5rem;">Task Designation</th>
                     <th class="text-center" style="width: 70px; padding: 0.4rem 0.5rem;">Hours</th>
-                    <th style="padding: 0.4rem 0.5rem;">Comments</th>
+                    <th style="padding: 0.4rem 0.5rem;">User Comments</th>
+                    <th style="padding: 0.4rem 0.5rem; width: 300px;">Admin Remarks</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var entry in DayEntries)
                 {
                     <tr>
-                        <td class="compact-cell text-dark text-truncate" style="max-width: 280px;">
+                        <td class="compact-cell text-dark text-truncate" style="max-width: 200px;">
                             @(GetProjectName(entry.ProjectId))
                         </td>
                         <td class="compact-cell text-secondary">@entry.Section</td>
@@ -35,8 +36,17 @@ else
                         <td class="compact-cell-hours text-center text-primary bg-light-subtle">
                             @entry.HoursWorked.ToString("0.00")
                         </td>
-                        <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 300px;">
+                        <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 200px;">
                             @entry.Comments
+                        </td>
+                        <td style="padding: 0.25rem 0.4rem;">
+                            <input type="text" 
+                                   class="form-control form-control-sm bg-white" 
+                                   placeholder="Add audit or review notes..."
+                                   @bind="entry.AdminComments" 
+                                   @bind:event="oninput"
+                                   maxlength="100"
+                                   style="font-size: 0.75rem; padding: 0.15rem 0.4rem; height: auto; border: 1px solid #cbd5e1; border-radius: 0.25rem;" />
                         </td>
                     </tr>
                 }

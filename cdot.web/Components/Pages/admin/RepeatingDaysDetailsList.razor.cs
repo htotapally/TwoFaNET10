@@ -10,6 +10,7 @@ namespace fdotwebapp.Pages.Timesheet
     public partial class RepeatingDaysDetailsList : ComponentBase
     {
         [Inject] protected HttpClient Http { get; set; } = default!;
+
         [Inject] protected AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
         [Parameter] public DateTime TargetDate { get; set; }
@@ -24,7 +25,6 @@ namespace fdotwebapp.Pages.Timesheet
                 var authState = await AuthStateProvider.GetAuthenticationStateAsync();
                 string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
-                // 🚀 Hits your newly deployed Minimal API Endpoint safely over HTTP
                 string formattedDate = TargetDate.ToString("yyyy-MM-dd");
                 string apiRoute = $"/api/time-entries/{formattedDate}/{currentUserId}";
 

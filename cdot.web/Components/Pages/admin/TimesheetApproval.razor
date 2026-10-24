@@ -7,14 +7,6 @@
 @using Radzen
 @using Radzen.Blazor
 
-<!-- 🎯 THE FIX: Inject the standard HTTP client routing token service -->
-@inject HttpClient Http
-
-@inject NavigationManager NavManager
-@inject IHttpContextAccessor HttpContextAccessor
-@inject global::Infrastructure.Data.ImirsDbContext imirsDbContext
-
-
 <div class="container-fluid px-3 py-2">
 
     <!-- Header Title Block Area -->
@@ -58,7 +50,6 @@
         </RadzenStack>
     </div>
 
-
     <!-- GRID WORKSPACE: Master-Detail Workflow Grid Tracking -->
     <div class="card bg-white cdot-card m-0 shadow-none border">
         @if (string.IsNullOrEmpty(SelectedUserId))
@@ -86,30 +77,27 @@
                             GridLines="DataGridGridLines.Both"
                             Style="font-size: 0.775rem;">
 
-<Template Context="daySummary">
-    <div class="p-2 bg-light border-top">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-            <div>
-                <RadzenButton Text="Approve Day" Icon="check" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Approved"))" Class="me-1" />
-                <RadzenButton Text="Reject Day" Icon="close" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Rejected"))" />
-            </div>
-        </div> 
+                <Template Context="daySummary">
+                    <div class="p-2 bg-light border-top">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <RadzenButton Text="Approve Day" Icon="check" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Approved"))" Class="me-1" />
+                                <RadzenButton Text="Reject Day" Icon="close" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall" Click="@(() => UpdateDayStatus(daySummary.Date, "Rejected"))" />
+                            </div>
+                        </div> 
 
-        <!-- 🎯 THE FIX: Direct engine instantiation completely eliminates HTML syntax parser bugs -->
-        @{
-            RenderFragment childGrid = b => {
-                b.OpenComponent<fdotwebapp.Pages.Timesheet.RepeatingDaysDetailsList>(0);
-                b.AddAttribute(1, "TargetDate", daySummary.Date);
-                b.AddAttribute(2, "ProjectsList", MasterProjectsList);
-                b.CloseComponent();
-            };
-        }
-        @childGrid
+                        @{
+                            RenderFragment childGrid = b => {
+                                b.OpenComponent<fdotwebapp.Pages.Timesheet.RepeatingDaysDetailsList>(0);
+                                b.AddAttribute(1, "TargetDate", daySummary.Date);
+                                b.AddAttribute(2, "ProjectsList", MasterProjectsList);
+                                b.CloseComponent();
+                            };
+                        }
+                        @childGrid
 
-    </div> 
-</Template>
-
-
+                    </div> 
+                </Template>
 
                 <Columns>
                     <RadzenDataGridColumn TItem="DaySummaryViewModel" Property="Date" Title="Calendar Date" Width="220px">
@@ -137,201 +125,3 @@
     </div>
 
 </div>
-
-@code {
-    private string? SelectedUserId { get; set; }
-    private DateTime TargetWeekDate { get; set; } = DateTime.Today;
-    private bool IsLoading { get; set; } = false;
-
-    private RadzenDataGrid<DaySummaryViewModel>? grid;
-    private List<EmployeeLookup> EmployeesList { get; set; } = new();
-    private List<TimeEntry> ShiftRecords { get; set; } = new();
-    private List<Project> MasterProjectsList { get; set; } = new();
-    private List<DaySummaryViewModel> WeeklySummaryList { get; set; } = new();
-
-    protected override async Task OnInitializedAsync()
-    {
-        IsLoading = true;
-        try
-        {
-            MasterProjectsList = await imirsDbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
-
-            using var handler = new HttpClientHandler { UseCookies = true };
-            using var client = new HttpClient(handler);
-            client.BaseAddress = new Uri(NavManager.BaseUri);
-            
-            var cookieHeader = HttpContextAccessor.HttpContext?.Request.Headers["Cookie"].ToString();
-            if (!string.IsNullOrEmpty(cookieHeader))
-            {
-                client.DefaultRequestHeaders.Add("Cookie", cookieHeader);
-            }
-            
-            var apiUsers = await client.GetFromJsonAsync<List<Shared.Models.UserDto>>("/api/account/users");
-            if (apiUsers != null)
-            {
-                EmployeesList = apiUsers
-                    .Select(u => new EmployeeLookup 
-                    { 
-                        UserId = u.Id, 
-                        FullName = u.LastName + ", " + u.FirstName
-                    })
-                    .OrderBy(u => u.FullName)
-                    .ToList();
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"API Handshake Interruption Logged: {ex.Message}");
-        }
-        finally
-        {
-            IsLoading = false;
-            StateHasChanged();
-        }
-    }
-
-    // 🎯 THE FIX: Ensures HandleUserSelection receives and enforces raw system identifiers 
-    private async Task HandleUserSelection(string incomingValue)
-    {
-        // If incomingValue is a full name due to an HTML binding artifact, find the matching object key
-        var matchedEmployee = EmployeesList.FirstOrDefault(e => e.FullName == incomingValue || e.UserId == incomingValue);
-    
-        if (matchedEmployee != null)
-        {
-            SelectedUserId = matchedEmployee.UserId; // 🚀 Locks the value to the true alphanumeric identifier key
-        }
-        else
-        {
-            SelectedUserId = incomingValue;
-        }
-
-        await LoadTimesheetDataForSelectedUser();
-    }
-
-
-    private async Task OnDateChanged(ChangeEventArgs e)
-    {
-        if (DateTime.TryParse(e.Value?.ToString(), out var parsedDate))
-        {
-            TargetWeekDate = parsedDate;
-            await LoadTimesheetDataForSelectedUser();
-        }
-    }
-
-
-private async Task LoadTimesheetDataForSelectedUser()
-{
-    if (string.IsNullOrEmpty(SelectedUserId)) return;
-
-    IsLoading = true;
-    try
-    {
-        // 1. Establish the precise Monday-to-Sunday weekly dates window boundaries
-        int diff = (7 + (TargetWeekDate.DayOfWeek - DayOfWeek.Monday)) % 7;
-        DateTime startWeekDate = TargetWeekDate.AddDays(-1 * diff).Date;
-        DateTime endWeekDate = startWeekDate.AddDays(7).Date;
-
-        // 🚀 THE FIX: Use the specific /api/time-entries/weekly route we deployed
-        string formattedDate = startWeekDate.ToString("yyyy-MM-dd");
-        string apiRoute = $"/api/time-entries/weekly/{formattedDate}/{SelectedUserId}";
-
-        // 🎯 THE FIX: Deserialize explicitly to the TimeEntry entity model matching your API return payload
-        var responseRecords = await Http.GetFromJsonAsync<List<CdotOrData.Entities.TimeEntry>>(apiRoute);
-        var entriesList = responseRecords ?? new List<CdotOrData.Entities.TimeEntry>();
-
-        // 2. Build out the 7 summary day rows matching chronological loops
-        WeeklySummaryList.Clear();
-        for (int i = 0; i < 7; i++)
-        {
-            var loopDate = startWeekDate.AddDays(i);
-            
-            // Filter the full downloaded weekly list for just this loop day
-            // 🎯 THE FIX: Compare normalized date strings to completely eliminate time-zone offset bugs
-var dayEntries = entriesList
-    .Where(e => e.EntryDate.ToString("yyyy-MM-dd") == loopDate.ToString("yyyy-MM-dd"))
-    .ToList();
-
-            
-            string status = "Draft";
-            if (dayEntries.Any(e => e.Status == "Rejected")) status = "Rejected";
-            else if (dayEntries.Any() && dayEntries.All(e => e.Status == "Approved")) status = "Approved";
-
-            // 🚀 THE FIX: Map the sum of the hours directly into the parent model block
-            WeeklySummaryList.Add(new DaySummaryViewModel
-            {
-                Date = loopDate,
-                Entries = dayEntries,
-                TotalHours = dayEntries.Sum(e => (decimal)e.HoursWorked), // This will now calculate to 6.25 Hrs for Tuesday!
-                WorkflowStatus = status
-            });
-        }
-    }
-    catch (Exception ex)
-    {
-        System.Diagnostics.Debug.WriteLine($"Dashboard Master Hour Sync Error: {ex.Message}");
-        WeeklySummaryList.Clear();
-    }
-    finally
-    {
-        IsLoading = false;
-        StateHasChanged(); // Force Radzen master grid cells to redraw with the calculated totals
-    }
-}
-
-
-    private void OnRowRender(RowRenderEventArgs<DaySummaryViewModel> args)
-    {
-        if (args.Data.WorkflowStatus == "Approved")
-        {
-            args.Attributes.Add("style", "background-color: #f0fdf4; color: #14532d; border-left: 3px solid #16a34a;");
-        }
-        else if (args.Data.WorkflowStatus == "Rejected")
-        {
-            args.Attributes.Add("style", "background-color: #fef2f2; color: #7f1d1d; border-left: 3px solid #dc2626;");
-        }
-        else
-        {
-            args.Attributes.Add("style", "background-color: #f8fafc; color: #334155; border-left: 3px solid #94a3b8;");
-        }
-    }
-
-    private string GetStatusBadgeColor(string status) => status switch
-    {
-        "Approved" => "#16a34a",
-        "Rejected" => "#dc2626",
-        _ => "#64748b"
-    };
-
-    private string GetProjectName(string projectId)
-    {
-        if (MasterProjectsList == null) return projectId;
-        var proj = MasterProjectsList.FirstOrDefault(p => p.ProjectId.ToString() == projectId);
-        return proj != null ? proj.ProjectName : $"Project ID: {projectId}";
-    }
-
-    private async Task UpdateDayStatus(DateTime date, string newStatus)
-    {
-        var targetEntries = ShiftRecords.Where(e => e.EntryDate.Date == date.Date).ToList();
-        foreach (var entry in targetEntries)
-        {
-            entry.Status = newStatus;
-            imirsDbContext.Entry(entry).State = EntityState.Modified;
-        }
-        await imirsDbContext.SaveChangesAsync();
-        await LoadTimesheetDataForSelectedUser(); 
-    }
-
-    public class EmployeeLookup
-    {
-        public string? UserId { get; set; }
-        public string? FullName { get; set; }
-    }
-
-    public class DaySummaryViewModel
-    {
-        public DateTime Date { get; set; }
-        public List<TimeEntry> Entries { get; set; } = new();
-        public decimal TotalHours { get; set; }
-        public string WorkflowStatus { get; set; } = "Draft";
-    }
-}
