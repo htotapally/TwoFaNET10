@@ -16,9 +16,18 @@
         </div>
     </div>
 
-    <!-- FILTER BAR: Dual-Constraint Layout Panel -->
+    <!-- FILTER BAR: Dual-Constraint Layout Panel with Far-Right Bulk Controls -->
     <div class="card border mb-2 w-100 cdot-filter-bar shadow-none" style="padding: 0.5rem 0.75rem !important;">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem" Wrap="FlexWrap.Wrap" Style="width: 100%;">
+            
+            <!-- Week Ending Date Selector -->
+            <div style="min-width: 180px; max-width: 220px;">
+                <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Week Ending Date</label>
+                <input type="date" class="form-control form-control-sm bg-white" 
+                       value="@TargetWeekDate.ToString("yyyy-MM-dd")" 
+                       @onchange="OnDateChanged" 
+                       style="padding: 0.2rem 0.4rem; font-size: 0.8rem; height: calc(1.5em + 0.4rem + 2px);" />
+            </div>
             
             <!-- User Selector Dropdown -->
             <div style="min-width: 240px; max-width: 320px;">
@@ -38,14 +47,27 @@
                 </select>
             </div>
 
-            <!-- Week Ending Date Selector -->
-            <div style="min-width: 180px; max-width: 220px;">
-                <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Week Ending Date</label>
-                <input type="date" class="form-control form-control-sm bg-white" 
-                       value="@TargetWeekDate.ToString("yyyy-MM-dd")" 
-                       @onchange="OnDateChanged" 
-                       style="padding: 0.2rem 0.4rem; font-size: 0.8rem; height: calc(1.5em + 0.4rem + 2px);" />
-            </div>
+            <!-- 🟢 ADDED: Global Action Buttons (Pushed to the absolute right using ms-auto) -->
+            @if (!string.IsNullOrEmpty(SelectedUserId) && WeeklySummaryList != null && WeeklySummaryList.Any())
+            {
+                <div class="ms-auto d-flex align-items-center pt-3">
+                    <RadzenButton Text="Approve Full Week" 
+                                  Icon="done_all" 
+                                  ButtonStyle="ButtonStyle.Success" 
+                                  Size="ButtonSize.Small" 
+                                  Click="@(() => UpdateWholeWeekStatus("Approved"))" 
+                                  Class="me-2 fw-bold"
+                                  style="box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);" />
+                                  
+                    <RadzenButton Text="Reject Full Week" 
+                                  Icon="gavel" 
+                                  ButtonStyle="ButtonStyle.Danger" 
+                                  Size="ButtonSize.Small" 
+                                  Click="@(() => UpdateWholeWeekStatus("Rejected"))" 
+                                  Class="fw-bold"
+                                  style="box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);" />
+                </div>
+            }
 
         </RadzenStack>
     </div>
@@ -86,11 +108,13 @@
                             </div>
                         </div> 
 
+                        <!-- 🎯 THE FIX: Wire up the event callback to capture inline changes instantly -->
                         @{
                             RenderFragment childGrid = b => {
                                 b.OpenComponent<fdotwebapp.Pages.Timesheet.RepeatingDaysDetailsList>(0);
                                 b.AddAttribute(1, "TargetDate", daySummary.Date);
                                 b.AddAttribute(2, "ProjectsList", MasterProjectsList);
+                                b.AddAttribute(3, "OnEntryUpdated", EventCallback.Factory.Create<CdotOrData.Entities.TimeEntry>(this, HandleChildEntryUpdate));
                                 b.CloseComponent();
                             };
                         }
@@ -98,6 +122,7 @@
 
                     </div> 
                 </Template>
+
 
                 <Columns>
                     <RadzenDataGridColumn TItem="DaySummaryViewModel" Property="Date" Title="Calendar Date" Width="220px">

@@ -8,18 +8,29 @@
     <div class="d-flex justify-content-between align-items-center mb-2">
         <div>
             <h5 class="fw-bold text-dark mb-0">Weekly Time Entry</h5>
-            <small class="text-muted" style="font-size: 0.75rem;">Stateless SSR Mode — Code-Behind Separation</small>
         </div>
     </div>
 
-    <!-- Date Input Form Bar -->
-    <form method="get" action="/timesheet/weekly" data-enhance="false" class="card border mb-2 w-100 cdot-filter-bar shadow-none">
-        <div class="cdot-calendar-box">
-            <label class="form-label uppercase mb-1" style="font-size: 0.7rem;">Selected Week Ending Date</label>
-            <input type="date" name="targetWeekDate" class="form-control form-control-sm bg-white" 
-                   value="@SelectedDate.ToString("yyyy-MM-dd")" onchange="this.form.submit()" style="padding: 0.2rem 0.4rem; font-size: 0.8rem;" />
+    <!-- Date Input Form Bar: Cleaned up spacing and layout rules to prevent line breaks -->
+    <form method="get" action="/timesheet/weekly" data-enhance="false" class="card border mb-2 w-100 cdot-filter-bar shadow-none" style="padding: 0.5rem 0.75rem !important;">
+        <div class="d-flex align-items-center gap-3">
+        
+            <!-- 🎯 THE FIX: Single-line label text with explicit alignment metrics -->
+            <label class="form-label uppercase mb-0 text-muted fw-bold font-monospace text-nowrap" 
+                   style="font-size: 0.7rem; letter-spacing: 0.05em; white-space: nowrap;">
+                Selected Week Ending Date:
+            </label>
+        
+            <div class="cdot-calendar-box" style="min-width: 160px; max-width: 200px;">
+                <input type="date" name="targetWeekDate" class="form-control form-control-sm bg-white" 
+                       value="@SelectedDate.ToString("yyyy-MM-dd")" 
+                       onchange="this.form.submit()" 
+                       style="padding: 0.2rem 0.4rem; font-size: 0.8rem; height: calc(1.5em + 0.4rem + 2px);" />
+            </div>
+
         </div>
     </form>
+
 
     <!-- MASTER ACCORDION WRAPPER CONTAINER -->
     <div class="accordion border rounded bg-white cdot-card m-0 shadow-none" id="weeklyTimeAccordion">

@@ -1,9 +1,11 @@
 ﻿@namespace fdotwebapp.Pages.Timesheet
-@using Microsoft.EntityFrameworkCore
 @using System.Security.Claims
+@using System.Net.Http.Json
 @using Microsoft.AspNetCore.Components.Authorization
 @inject AuthenticationStateProvider AuthStateProvider
-@inject global::Infrastructure.Data.ImirsDbContext DbContext
+
+@* 🚀 THE FIX STEP A: Injected HttpClient replaces the thread-unsafe direct DbContext *@
+@inject HttpClient Http
 
 @if (DayEntries == null)
 {
@@ -24,6 +26,8 @@ else
                     <th style="padding: 0.4rem 0.5rem;">Task Designation</th>
                     <th class="text-center" style="width: 70px; padding: 0.4rem 0.5rem;">Hours</th>
                     <th style="padding: 0.4rem 0.5rem;">Comments</th>
+                    <th style="padding: 0.4rem 0.5rem; width: 220px;">Admin Comments</th>
+                    <th class="text-center" style="padding: 0.4rem 0.5rem; width: 110px;">Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -41,6 +45,15 @@ else
                         <td class="compact-cell text-muted cdot-id-token text-truncate" style="max-width: 300px;">
                             @entry.Comments
                         </td>
+                        <td class="compact-cell text-secondary text-truncate" style="max-width: 220px; font-style: italic;">
+                            @(!string.IsNullOrWhiteSpace(entry.AdminComments) ? entry.AdminComments : "—")
+                        </td>
+                        <td class="compact-cell text-center" style="vertical-align: middle;">
+                            <span class="badge px-2 py-1 text-white" 
+                                  style="font-size: 0.65rem; font-weight: 500; border-radius: 4px; background-color: @GetStatusColor(entry.Status);">
+                                @(string.IsNullOrWhiteSpace(entry.Status) ? "Draft" : entry.Status)
+                            </span>
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -56,13 +69,23 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string currentUserId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "SystemUser_01";
 
-        DayEntries = await DbContext.TimeEntries
-            .Where(e => e.EntryDate.Date == TargetDate.Date && e.UserId == currentUserId)
-            .OrderBy(e => e.TimeEntryId)
-            .ToListAsync<global::CdotOrData.Entities.TimeEntry>();
+            // 🚀 THE FIX STEP B: Hit your isolated daily shift endpoint route over HTTP instead of direct SQL querying
+            string formattedDate = TargetDate.ToString("yyyy-MM-dd");
+            string apiRoute = $"/api/time-entries/{formattedDate}/{currentUserId}";
+
+            var responseRecords = await Http.GetFromJsonAsync<List<CdotOrData.Entities.TimeEntry>>(apiRoute);
+            DayEntries = responseRecords ?? new List<CdotOrData.Entities.TimeEntry>();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to pull isolated asynchronous child grid data rows: {ex.Message}");
+            DayEntries = new List<CdotOrData.Entities.TimeEntry>();
+        }
     }
 
     private string GetProjectName(string projectId)
@@ -71,4 +94,12 @@ else
         var proj = ProjectsList.FirstOrDefault(p => p.ProjectId.ToString() == projectId);
         return proj != null ? proj.ProjectName : $"Project ID: {projectId}";
     }
+
+    private string GetStatusColor(string? status) => status switch
+    {
+        "Approved" => "#16a34a",  // Emerald Green
+        "Rejected" => "#dc2626",  // Rose Red
+        "Submitted" => "#2563eb", // Royal Blue
+        _ => "#64748b"            // Slate Gray
+    };
 }

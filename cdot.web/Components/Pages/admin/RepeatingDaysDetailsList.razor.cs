@@ -10,15 +10,29 @@ namespace fdotwebapp.Pages.Timesheet
     public partial class RepeatingDaysDetailsList : ComponentBase
     {
         [Inject] protected HttpClient Http { get; set; } = default!;
-
         [Inject] protected AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
         [Parameter] public DateTime TargetDate { get; set; }
         [Parameter] public List<Project>? ProjectsList { get; set; }
+        [Parameter] public EventCallback<CdotOrData.Entities.TimeEntry> OnEntryUpdated { get; set; }
 
         protected List<TimeEntry>? DayEntries { get; set; }
 
+        // 🎯 THE FIX: Tracking parameter state handles to block redundant layout wipes
+        private DateTime _lastProcessedDate;
+        private bool _isLoaded = false;
+
         protected override async Task OnParametersSetAsync()
+        {
+            // 🚀 ONLY FETCH IF THE DATE ACTUALLY CHANGES: Bypasses focus refresh redraw loops
+            if (!_isLoaded || TargetDate != _lastProcessedDate)
+            {
+                _lastProcessedDate = TargetDate;
+                await LoadDailyEntriesAsync();
+            }
+        }
+
+        private async Task LoadDailyEntriesAsync()
         {
             try
             {
@@ -30,11 +44,22 @@ namespace fdotwebapp.Pages.Timesheet
 
                 var responseRecords = await Http.GetFromJsonAsync<List<TimeEntry>>(apiRoute);
                 DayEntries = responseRecords ?? new List<TimeEntry>();
+                _isLoaded = true;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Daily View Web Service Sync Interrupted: {ex.Message}");
                 DayEntries = new List<TimeEntry>();
+            }
+        }
+
+        protected async Task OnCommentsChanged(CdotOrData.Entities.TimeEntry entry, string? newValue)
+        {
+            entry.AdminComments = newValue;
+
+            if (OnEntryUpdated.HasDelegate)
+            {
+                await OnEntryUpdated.InvokeAsync(entry);
             }
         }
 
@@ -44,5 +69,15 @@ namespace fdotwebapp.Pages.Timesheet
             var proj = ProjectsList.FirstOrDefault(p => p.ProjectId.ToString() == projectId);
             return proj != null ? proj.ProjectName : $"Project ID: {projectId}";
         }
+
+        // Ensure this helper helper remains available inside RepeatingDaysDetailsList.razor.cs
+        protected string GetStatusColor(string? status) => status switch
+        {
+            "Approved" => "#16a34a",
+            "Rejected" => "#dc2626",
+            "Submitted" => "#2563eb",
+            _ => "#64748b"
+        };
+
     }
 }
