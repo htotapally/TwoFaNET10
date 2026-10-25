@@ -20,6 +20,8 @@ namespace Infrastructure.Data
 
         public DbSet<TaskItem> TaskItems { get; set; }
 
+        public DbSet<CdotUser> CdotUsers { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<TimeEntry>().ToTable("v_TimeEntries");
@@ -27,6 +29,7 @@ namespace Infrastructure.Data
             modelBuilder.Entity<Project>().ToTable("Projects");
             modelBuilder.Entity<Sections>().ToTable("Sections");
             modelBuilder.Entity<TaskItem>().ToTable("Tasks");
+            modelBuilder.Entity<CdotUser>().ToTable("CdotUsers");
         }
     }
 }

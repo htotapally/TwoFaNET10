@@ -296,8 +296,59 @@ namespace fdotwebapp.Pages.Admin
 
         protected async Task OnCompanyChanged(ChangeEventArgs e)
         {
+            // 1. Capture the selected dropdown value string
             SelectedCompanyId = e.Value?.ToString();
+
+            // 2. Clear out structural UI states to prevent stale data mismatch lines
+            SelectedUserId = string.Empty;
+            WeeklySummaryList.Clear();
+            EmployeesList.Clear(); // Empty out the worker dropdown list
+
+            // 3. Exit early if the user selected "-- All Companies --" or an empty row
+            if (string.IsNullOrEmpty(SelectedCompanyId))
+            {
+                StateHasChanged();
+                return;
+            }
+
+            IsLoading = true;
+            try
+            {
+                // 4. Safely parse the string value to an integer for the API call
+                if (int.TryParse(SelectedCompanyId.Trim(), out int parsedCompanyId))
+                {
+                    // 🚀 Call your injected API service wrapper directly
+                    var companyUsers = await CompanyService.GetUsersByCompanyIdAsync(parsedCompanyId);
+
+                    if (companyUsers != null)
+                    {
+                        // 5. Map the incoming DTO models straight onto your existing employee dropdown container
+                        EmployeesList = companyUsers
+                            .Select(u => new EmployeeLookup
+                            {
+                                UserId = u.Id,
+                                FullName = $"{u.LastName}, {u.FirstName}"
+                            })
+                            .OrderBy(emp => emp.FullName)
+                            .ToList();
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"Warning: SelectedCompanyId '{SelectedCompanyId}' could not be parsed to an integer.");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error retrieving company user matrix layers: {ex.Message}");
+            }
+            finally
+            {
+                IsLoading = false;
+                StateHasChanged(); // Force the Blazor DOM layer to refresh immediately
+            }
         }
+
 
         public class EmployeeLookup
         {

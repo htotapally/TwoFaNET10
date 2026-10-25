@@ -2,6 +2,8 @@
 
 using Microsoft.EntityFrameworkCore;
 
+using Shared.Models;
+
 namespace cdotweb.Endpoints;
 
 public static class CompanyApiEndpoints
@@ -36,29 +38,36 @@ public static class CompanyApiEndpoints
         .WithName("GetAllCompanies")
         .WithOpenApi();
 
-        /*
         // 👥 ENDPOINT 2: Fetch all staff resources registered underneath a precise company key
         group.MapGet("/{companyId:int}/users", async (int companyId, ImirsDbContext db) =>
         {
             // Verify the company actually exists first before pulling data matrices
-            var companyExists = await db.Companies.AnyAsync(c => c.CompanyId == companyId);
+            var companyExists = await db.Companies.AnyAsync(c => c.CompanyId.Equals(companyId));
             if (!companyExists)
             {
                 return Results.NotFound($"Company with ID {companyId} could not be resolved.");
             }
 
-            var assignedUsers = await db.Users
+            var assignedUsers = await db.CdotUsers
                 .AsNoTracking()
                 .Where(u => u.CompanyId == companyId)
-                .OrderBy(u => u.LastName)
-                .ThenBy(u => u.FirstName)
-                .Select(u => new CompanyUserDto(
+                .Select(u => new CdotUserDto(
                     u.Id,
                     u.FirstName,
                     u.LastName,
+                    $"{u.LastName}, {u.FirstName}",
                     u.CellPhone,
                     u.AgencyName,
-                    u.PayRate
+                    u.AgencyStreet,
+                    u.AgencyCity,
+                    u.AgencyState,
+                    u.AgencyZipCode,
+                    u.AgencyPhone,
+                    u.AgencyPhoneExtension,
+                    u.AgencyFax,
+                    u.LastLogin,
+                    u.PayRate ?? 0.0,
+                    u.CompanyId
                 ))
                 .ToListAsync();
 
@@ -66,6 +75,5 @@ public static class CompanyApiEndpoints
         })
         .WithName("GetUsersByCompany")
         .WithOpenApi();
-        */
     }
 }
