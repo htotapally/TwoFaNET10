@@ -78,9 +78,14 @@ namespace CdotOrData.Entities
         public string? Status { get; set; }
 
         [StringLength(50)]
-        [Column("AgencyName")]
+        [Column("CompanyName")]
         public string? CompanyName { get; set; }
 
+        /*
+        [StringLength(50)]
+        [Column("AgencyName")]
+        public string? CompanyName { get; set; }
+        */
         [StringLength(20)]
         [Column("FirstName")]
         public string? FirstName { get; set; }

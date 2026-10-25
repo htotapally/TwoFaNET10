@@ -197,8 +197,9 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
 
     b.Services.AddCascadingAuthenticationState();
     b.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
-    builder.Services.AddScoped<IUserService, UserService>();
-    builder.Services.AddScoped<IAccountService, AccountService>();
+    b.Services.AddScoped<IUserService, UserService>();
+    b.Services.AddScoped<IAccountService, AccountService>();
+    b.Services.AddScoped<ICompanyService, CompanyService>();
 
     b.Services.AddOpenApi();
     b.Services.AddEndpointsApiExplorer();
@@ -272,6 +273,7 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapPasskeyEndpoints();
     appInstance.MapUserEndpoints();
     appInstance.MapTimeEntryEndpoints();
+    appInstance.MapCompanyRoutes();
 }
 
 void ConfigureCorsPolicies(WebApplicationBuilder b)

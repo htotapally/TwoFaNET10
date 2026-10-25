@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Radzen;
 using Radzen.Blazor;
 
+using Shared.Services.Api;
+
 namespace fdotwebapp.Pages.Admin
 {
     public partial class TimesheetApproval : ComponentBase
@@ -14,6 +16,7 @@ namespace fdotwebapp.Pages.Admin
         [Inject] protected NavigationManager NavManager { get; set; } = default!;
         [Inject] protected IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
         [Inject] protected global::Infrastructure.Data.ImirsDbContext imirsDbContext { get; set; } = default!;
+        [Inject] protected ICompanyService CompanyService { get; set; } = default!;
 
         protected string? SelectedUserId { get; set; }
         protected DateTime TargetWeekDate { get; set; } = DateTime.Today;
@@ -25,11 +28,18 @@ namespace fdotwebapp.Pages.Admin
         protected List<Project> MasterProjectsList { get; set; } = new();
         protected List<DaySummaryViewModel> WeeklySummaryList { get; set; } = new();
 
+        protected List<CompanyDto> CompaniesList { get; set; } = new();
+
+        protected string? SelectedCompanyId { get; set; }
+
         protected override async Task OnInitializedAsync()
         {
             IsLoading = true;
             try
             {
+                // CompaniesList = await imirsDbContext.Companies.AsNoTracking().OrderBy(c => c.CompanyName).ToListAsync();
+                CompaniesList = await CompanyService.GetAllCompaniesAsync();
+
                 MasterProjectsList = await imirsDbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
 
                 using var handler = new HttpClientHandler { UseCookies = true };
@@ -282,6 +292,11 @@ namespace fdotwebapp.Pages.Admin
                     break;
                 }
             }
+        }
+
+        protected async Task OnCompanyChanged(ChangeEventArgs e)
+        {
+            SelectedCompanyId = e.Value?.ToString();
         }
 
         public class EmployeeLookup

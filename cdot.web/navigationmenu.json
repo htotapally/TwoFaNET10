@@ -23,12 +23,6 @@
       ]
     },
     {
-      "Title": "Users",
-      "Href": "/admin/users",
-      "Icon": "👥",
-      "Policy": "CanViewUsers"
-    },
-    {
       "Title": "Admin",
       "Icon": "🔒",
       "Policy": "CanViewReports",
@@ -42,6 +36,12 @@
           "Title": "Reports",
           "Href": "/admin/reports",
           "Icon": "📊"
+        },
+        {
+          "Title": "Users",
+          "Href": "/admin/users",
+          "Icon": "👥",
+          "Policy": "CanViewUsers"
         },
         {
           "Title": "Companies",

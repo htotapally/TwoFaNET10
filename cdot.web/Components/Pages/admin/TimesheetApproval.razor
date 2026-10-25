@@ -29,6 +29,27 @@
                        style="padding: 0.2rem 0.4rem; font-size: 0.8rem; height: calc(1.5em + 0.4rem + 2px);" />
             </div>
             
+            <!-- Company List Selector Dropdown with Prepended Rounded Bracket IDs -->
+            <div class="col-md-2" style="width: 15%;">
+                <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Select Company</label>
+                <select name="companyId" 
+                    value="@SelectedCompanyId" 
+                    @onchange="OnCompanyChanged" 
+                    class="form-select form-select-sm bg-white" 
+                    style="font-size: 0.775rem;">
+                    <option value="">-- All Companies --</option>
+                    @if (CompaniesList != null)
+                    {
+                        @foreach (var c in CompaniesList)
+                        {
+                            <option value="@c.CompanyId">
+                                (@c.CompanyId) @c.CompanyName
+                            </option>
+                        }
+                    }
+            </select>
+            </div>
+
             <!-- User Selector Dropdown -->
             <div style="min-width: 240px; max-width: 320px;">
                 <label class="form-label uppercase mb-1" style="font-size: 0.7rem; display: block;">Select Employee</label>
