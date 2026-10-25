@@ -5,15 +5,20 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using cdotapp.Features.Accounts.Queries;
-using cdotapp.Features.Companies.Queries;
 using cdotapp.Features.Projects.Queries;
 using cdotapp.Features.Sections.Queries;
 using cdotapp.Features.Tasks.Queries;
 
 using MediatR;
 
+using Microsoft.AspNetCore.Components;
+
+using Shared.Services.Api;
+
 public class GetFilterLookupsQueryHandler : IRequestHandler<GetFilterLookupsQuery, FilterLookupContainerDto>
 {
+    [Inject] protected ICompanyService CompanyService { get; set; } = default!;
+
     private readonly ISender _mediator;
 
     public GetFilterLookupsQueryHandler(ISender mediator)
@@ -24,7 +29,7 @@ public class GetFilterLookupsQueryHandler : IRequestHandler<GetFilterLookupsQuer
     public async Task<FilterLookupContainerDto> Handle(GetFilterLookupsQuery request, CancellationToken cancellationToken)
     {
         // Fetch all datasets concurrently or sequentially via MediatR
-        var existingCompanies = await _mediator.Send(new GetAllCompaniesQuery(), cancellationToken);
+        var existingCompanies = await CompanyService.GetAllCompaniesAsync();
         var existingProjects = await _mediator.Send(new GetAllProjectsQuery(), cancellationToken);
         var existingSections = await _mediator.Send(new GetAllSectionsQuery(), cancellationToken);
         var existingTasks = await _mediator.Send(new GetAllTasksQuery(), cancellationToken);
