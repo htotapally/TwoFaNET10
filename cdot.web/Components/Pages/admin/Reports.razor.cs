@@ -15,51 +15,34 @@ namespace cdotweb.Components.Pages.admin
     public partial class Reports
     {
         [Inject] protected ImirsDbContext DbContext { get; set; } = null!;
-
         [Inject] protected HttpClient Http { get; set; } = null!;
-
         [Inject] private NavigationManager Nav { get; set; } = null!;
-
         [Inject] protected ICompanyService CompanyService { get; set; } = default!;
 
         [Parameter][SupplyParameterFromQuery] public DateTime? StartDate { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public DateTime? EndDate { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? CompanyId { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? ProjectId { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? Section { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? Task { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? Subtask { get; set; }
-
         [Parameter][SupplyParameterFromQuery] public string? UserId { get; set; }
 
         protected List<TimeEntryDto>? entries { get; set; }
-
         protected List<CompanyDto> CompaniesList { get; set; } = new();
-
         protected List<Project> ProjectsList { get; set; } = new();
-
         protected List<Sections> SectionsList { get; set; } = new();
-
         protected List<TaskItem> TasksList { get; set; } = new();
-
         protected int SelectedCompanyId { get; set; } = 0;
-
         protected List<EmployeeLookup> EmployeesList { get; set; } = new();
-
         protected bool IsLoading { get; set; } = false;
+        protected string ActiveTab { get; set; } = "table";
 
         protected override async Task OnParametersSetAsync()
         {
             try
             {
                 CompaniesList = await CompanyService.GetAllCompaniesAsync();
-
                 ProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
 
                 var rawSections = await DbContext.Sections.AsNoTracking().Where(s => s.Section != null && s.Section != "").Select(s => s.Section).Distinct().OrderBy(s => s).ToListAsync();
@@ -68,9 +51,11 @@ namespace cdotweb.Components.Pages.admin
                 var rawTasks = await DbContext.TaskItems.AsNoTracking().Where(t => t.TaskName != null && t.TaskName != "").Select(t => t.TaskName).Distinct().OrderBy(t => t).ToListAsync();
                 TasksList = rawTasks.Select(t => new TaskItem { TaskName = t }).ToList();
 
-                // 🚀 API UPDATE: Append companyId down into your stateless endpoint web query string
-                string requestUrl = $"/api/admin/reports?startDate={Uri.EscapeDataString(StartDate?.ToString("yyyy-MM-dd") ?? "")}" +
-                                    $"&endDate={Uri.EscapeDataString(EndDate?.ToString("yyyy-MM-dd") ?? "")}" +
+                string startStr = StartDate?.ToString("yyyy-MM-dd") ?? "";
+                string endStr = EndDate?.ToString("yyyy-MM-dd") ?? "";
+
+                string requestUrl = $"/api/admin/reports?startDate={Uri.EscapeDataString(startStr)}" +
+                                    $"&endDate={Uri.EscapeDataString(endStr)}" +
                                     $"&companyId={Uri.EscapeDataString(CompanyId ?? "")}" +
                                     $"&projectId={Uri.EscapeDataString(ProjectId ?? "")}" +
                                     $"&section={Uri.EscapeDataString(Section ?? "")}" +
@@ -90,7 +75,7 @@ namespace cdotweb.Components.Pages.admin
         {
             var incomingValue = e.Value?.ToString();
             EmployeesList.Clear();
-            UserId = string.Empty; // Reset employee selection when company changes
+            UserId = string.Empty;
 
             if (string.IsNullOrEmpty(incomingValue) || incomingValue == "0")
             {
@@ -105,13 +90,10 @@ namespace cdotweb.Components.Pages.admin
             {
                 if (int.TryParse(incomingValue.Trim(), out int parsedCompanyId))
                 {
-                    // 🎯 FIX: Assign value directly to the class fields instead of utilizing 'var' shadowing
                     SelectedCompanyId = parsedCompanyId;
                     CompanyId = parsedCompanyId.ToString();
 
-                    // Call your injected API service wrapper directly
                     var companyUsers = await CompanyService.GetUsersByCompanyIdAsync(parsedCompanyId);
-
                     if (companyUsers != null)
                     {
                         EmployeesList = companyUsers
@@ -132,8 +114,14 @@ namespace cdotweb.Components.Pages.admin
             finally
             {
                 IsLoading = false;
-                StateHasChanged(); // Instantly update DOM layout tree
+                StateHasChanged();
             }
+        }
+
+        protected void SetActiveTab(string tabName)
+        {
+            ActiveTab = tabName;
+            StateHasChanged();
         }
 
         protected async Task RunReport()
@@ -141,7 +129,6 @@ namespace cdotweb.Components.Pages.admin
             IsLoading = true;
             try
             {
-                // Convert DateTimes cleanly to string patterns before running URL escape routines
                 string startStr = StartDate?.ToString("yyyy-MM-dd") ?? string.Empty;
                 string endStr = EndDate?.ToString("yyyy-MM-dd") ?? string.Empty;
 
@@ -165,6 +152,21 @@ namespace cdotweb.Components.Pages.admin
                 IsLoading = false;
                 StateHasChanged();
             }
+        }
+
+        protected string GetDownloadUrl()
+        {
+            string startStr = StartDate?.ToString("yyyy-MM-dd") ?? string.Empty;
+            string endStr = EndDate?.ToString("yyyy-MM-dd") ?? string.Empty;
+
+            return $"/api/admin/reports/export?startDate={Uri.EscapeDataString(startStr)}" +
+                   $"&endDate={Uri.EscapeDataString(endStr)}" +
+                   $"&companyId={Uri.EscapeDataString(CompanyId ?? "")}" +
+                   $"&projectId={Uri.EscapeDataString(ProjectId ?? "")}" +
+                   $"&section={Uri.EscapeDataString(Section ?? "")}" +
+                   $"&task={Uri.EscapeDataString(Task ?? "")}" +
+                   $"&subtask={Uri.EscapeDataString(Subtask ?? "")}" +
+                   $"&userId={Uri.EscapeDataString(UserId ?? "")}";
         }
     }
 }

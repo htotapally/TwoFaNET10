@@ -274,6 +274,7 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapUserEndpoints();
     appInstance.MapTimeEntryEndpoints();
     appInstance.MapCompanyRoutes();
+    appInstance.MapReportsExportRoute();
 }
 
 void ConfigureCorsPolicies(WebApplicationBuilder b)
