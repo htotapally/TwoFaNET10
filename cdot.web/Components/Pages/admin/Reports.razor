@@ -1,101 +1,116 @@
 ﻿@page "/admin/reports"
 @namespace cdotweb.Components.Pages.admin
+@rendermode @(Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer)
 @using Shared.Models
 
 <PageTitle>CDOT - Time Entry Reports</PageTitle>
 
 <div class="container-fluid px-4 py-3">
 
-    <!-- 🌟 THE DROPDOWN FILTER FORM: Updated with Company filter row block -->
-    <form method="get" action="/admin/reports" data-enhance class="card border shadow-sm p-3 mb-3 bg-light">
-        <div class="row g-2 align-items-end">
-        
-            <div class="col-md-2" style="width: 13%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Start Date</label>
-                <input type="date" name="startDate" class="form-control form-control-sm bg-white" value="@StartDate" />
-            </div>
-        
-            <div class="col-md-2" style="width: 13%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">End Date</label>
-                <input type="date" name="endDate" class="form-control form-control-sm bg-white" value="@EndDate" />
-            </div>
-
-            <!-- 🟢 ADDED: Company List Selector Dropdown with Prepended Rounded Bracket IDs -->
-            <div class="col-md-2" style="width: 15%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Company Filter</label>
-                <select name="companyId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
-                    <option value="">-- All Companies --</option>
-                    @if (CompaniesList != null)
-                    {
-                        @foreach (var c in CompaniesList)
-                        {
-                            <option value="@c.CompanyId" selected="@(c.CompanyId.Equals(CompanyId))">
-                                (@c.CompanyId) @c.CompanyName
-                            </option>
-                        }
-                    }
-                </select>
-            </div>
-
-            <div class="col-md-2" style="width: 18%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Project Filter</label>
-                <select name="projectId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
-                    <option value="">-- All Projects --</option>
-                    @if (ProjectsList != null)
-                    {
-                        @foreach (var p in ProjectsList)
-                        {
-                            <option value="@p.ProjectId.ToString()" selected="@(p.ProjectId.ToString() == ProjectId)">
-                                (@p.ProjectId) @p.ProjectName
-                            </option>
-                        }
-                    }
-                </select>
-            </div>
-
-            <div class="col-md-1" style="width: 12%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Section</label>
-                <select name="section" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
-                    <option value="">-- All --</option>
-                    @if (SectionsList != null)
-                    {
-                        @foreach (var s in SectionsList)
-                        {
-                            <option value="@s.Section" selected="@(s.Section == Section)">
-                                (@s.Section) @s.Section
-                            </option>
-                        }
-                    }
-                </select>
-            </div>
-
-            <div class="col-md-1" style="width: 12%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Task</label>
-                <select name="task" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
-                    <option value="">-- All --</option>
-                    @if (TasksList != null)
-                    {
-                        @foreach (var t in TasksList)
-                        {
-                            <option value="@t.TaskName" selected="@(t.TaskName == Task)">
-                                (@t.TaskName) @t.TaskName
-                            </option>
-                        }
-                    }
-                </select>
-            </div>
-
-            <div class="col-md-1" style="width: 10%;">
-                <label class="form-label small fw-bold text-dark text-uppercase mb-0">Emp ID</label>
-                <input type="text" name="userId" class="form-control form-control-sm bg-white" placeholder="All" value="@UserId" style="font-size: 0.775rem;" />
-            </div>
-
-            <div class="col-md-1" style="width: 7%;">
-                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold text-uppercase">🔍 Run</button>
-            </div>
-
+<!-- 🌟 THE DROPDOWN FILTER FORM: Updated to Blazor Reactive Component Layout -->
+<div class="card border shadow-sm p-3 mb-3 bg-light">
+    <div class="row g-2 align-items-end">
+    
+        <div class="col-md-2" style="width: 13%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Start Date</label>
+            <input type="date" class="form-control form-control-sm bg-white" @bind="StartDate" />
         </div>
-    </form>
+    
+        <div class="col-md-2" style="width: 13%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">End Date</label>
+            <input type="date" class="form-control form-control-sm bg-white" @bind="EndDate" />
+        </div>
+
+        <!-- Company List Selector Dropdown with Active OnChange Hook -->
+        <div class="col-md-2" style="width: 15%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Company Filter</label>
+            <select value="@SelectedCompanyId" 
+                    @onchange="OnCompanyChanged" 
+                    class="form-select form-select-sm bg-white" 
+                    style="font-size: 0.775rem;">
+                <option value="0">-- All Companies --</option>
+                @if (CompaniesList != null)
+                {
+                    @foreach (var c in CompaniesList)
+                    {
+                        <option value="@c.CompanyId">
+                            (@c.CompanyId) @c.CompanyName
+                        </option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2" style="width: 18%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Project Filter</label>
+            <select @bind="ProjectId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <option value="">-- All Projects --</option>
+                @if (ProjectsList != null)
+                {
+                    @foreach (var p in ProjectsList)
+                    {
+                        <option value="@p.ProjectId.ToString()">
+                            (@p.ProjectId) @p.ProjectName
+                        </option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-1" style="width: 12%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Section</label>
+            <select @bind="Section" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <option value="">-- All --</option>
+                @if (SectionsList != null)
+                {
+                    @foreach (var s in SectionsList)
+                    {
+                        <option value="@s.Section">
+                            (@s.Section) @s.Section
+                        </option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-1" style="width: 12%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Task</label>
+            <select @bind="Task" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <option value="">-- All --</option>
+                @if (TasksList != null)
+                {
+                    @foreach (var t in TasksList)
+                    {
+                        <option value="@t.TaskName">
+                            (@t.TaskName) @t.TaskName
+                        </option>
+                    }
+                }
+            </select>
+        </div>
+
+        <!-- 🎯 THE FIX: Changed from plain input to dynamic drop-down mapped to EmployeesList -->
+        <div class="col-md-1" style="width: 12%;">
+            <label class="form-label small fw-bold text-dark text-uppercase mb-0">Employee</label>
+            <select @bind="UserId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <option value="">-- All Employees --</option>
+                @if (EmployeesList != null)
+                {
+                    @foreach (var emp in EmployeesList)
+                    {
+                        <option value="@emp.UserId">@emp.FullName</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-1" style="width: 7%;">
+            <button type="button" @onclick="RunReport" class="btn btn-primary btn-sm w-100 fw-bold text-uppercase">🔍 Run</button>
+        </div>
+
+    </div>
+</div>
+
 
     <!-- Unified Master Grid Layout Area -->
     <div class="cdot-card border shadow-sm bg-white">

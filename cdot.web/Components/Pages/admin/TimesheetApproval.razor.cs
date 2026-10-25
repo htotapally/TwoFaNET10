@@ -37,7 +37,6 @@ namespace fdotwebapp.Pages.Admin
             IsLoading = true;
             try
             {
-                // CompaniesList = await imirsDbContext.Companies.AsNoTracking().OrderBy(c => c.CompanyName).ToListAsync();
                 CompaniesList = await CompanyService.GetAllCompaniesAsync();
 
                 MasterProjectsList = await imirsDbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
