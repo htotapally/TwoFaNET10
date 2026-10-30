@@ -280,14 +280,26 @@ public static class AuthenticationEndpoints
             [FromQuery] string? userId,
             [FromServices] ImirsDbContext dbContext) =>
         {
-            var query = dbContext.TimeEntries.AsNoTracking();
+            // var query = dbContext.TimeEntries.AsNoTracking();
+
+            IQueryable<TimeEntryCompositeDto> query = (
+                from te in dbContext.TimeEntries.AsNoTracking()
+                join cu in dbContext.CdotUsers.AsNoTracking() on te.UserId equals cu.Id
+                join co in dbContext.Companies.AsNoTracking() on cu.CompanyId equals co.CompanyId
+                select new TimeEntryCompositeDto
+                {
+                    TimeEntryEntity = te,
+                    UserEntity = cu,
+                    CompanyEntity = co
+                }
+            ).AsQueryable();
 
             // 1. Chronological Windows Filters
             if (DateTime.TryParse(startDate, out var parsedStart))
-                query = query.Where(e => e.EntryDate >= parsedStart);
+                query = query.Where(e => e.TimeEntryEntity.EntryDate >= parsedStart);
 
             if (DateTime.TryParse(endDate, out var parsedEnd))
-                query = query.Where(e => e.EntryDate <= parsedEnd);
+                query = query.Where(e => e.TimeEntryEntity.EntryDate <= parsedEnd);
 
             // 🟢 2. ADDED: Filter the data by CompanyId if an admin selected one from the dropdown
             if (!string.IsNullOrWhiteSpace(companyId))
@@ -300,45 +312,45 @@ public static class AuthenticationEndpoints
 
             // 3. Dimensional Text/Lookup Constraints
             if (!string.IsNullOrWhiteSpace(projectId))
-                query = query.Where(e => e.ProjectId == projectId);
+                query = query.Where(e => e.TimeEntryEntity.ProjectId == projectId);
 
             if (!string.IsNullOrWhiteSpace(userId))
-                query = query.Where(e => e.UserId == userId);
+                query = query.Where(e => e.TimeEntryEntity.UserId == userId);
 
             if (!string.IsNullOrWhiteSpace(section))
-                query = query.Where(e => e.Section == section);
+                query = query.Where(e => e.TimeEntryEntity.Section == section);
 
             if (!string.IsNullOrWhiteSpace(task))
-                query = query.Where(e => e.Task == task);
+                query = query.Where(e => e.TimeEntryEntity.Task == task);
 
             if (!string.IsNullOrWhiteSpace(subtask))
-                query = query.Where(e => e.Subtask == subtask);
+                query = query.Where(e => e.TimeEntryEntity.Subtask == subtask);
 
             // 4. Project direct data rows down the assembly network stream
             var reportRows = await query
-                .OrderByDescending(e => e.EntryDate)
+                .OrderByDescending(e => e.TimeEntryEntity.EntryDate)
                 .Select(e => new Shared.Models.TimeEntryDto
                 {
-                    TimeEntryId = e.TimeEntryId,
-                    UserId = e.UserId,
-                    EntryDate = e.EntryDate,
-                    ProjectId = e.ProjectId,
-                    Section = e.Section,
-                    Task = e.Task,
-                    Subtask = e.Subtask,
-                    HoursWorked = e.HoursWorked,
-                    OtHoursWorked = e.OtHoursWorked,
-                    VehicleUse = e.VehicleUse,
-                    Comments = e.Comments,
-                    DateTimeEntered = e.DateTimeEntered,
-                    DateSubmitted = e.DateSubmitted,
-                    Status = e.Status,
-                    DateApproved = e.DateApproved,
-                    ApprovedBy = e.ApprovedBy,
-                    AdminComments = e.AdminComments,
-                    FirstName = e.FirstName,
-                    LastName = e.LastName,
-                    CompanyName = e.CompanyName
+                    TimeEntryId = e.TimeEntryEntity.TimeEntryId,
+                    UserId = e.TimeEntryEntity.UserId,
+                    EntryDate = e.TimeEntryEntity.EntryDate,
+                    ProjectId = e.TimeEntryEntity.ProjectId,
+                    Section = e.TimeEntryEntity.Section,
+                    Task = e.TimeEntryEntity.Task,
+                    Subtask = e.TimeEntryEntity.Subtask,
+                    HoursWorked = e.TimeEntryEntity.HoursWorked,
+                    OtHoursWorked = e.TimeEntryEntity.OtHoursWorked,
+                    VehicleUse = e.TimeEntryEntity.VehicleUse,
+                    Comments = e.TimeEntryEntity.Comments,
+                    DateTimeEntered = e.TimeEntryEntity.DateTimeEntered,
+                    DateSubmitted = e.TimeEntryEntity.DateSubmitted,
+                    Status = e.TimeEntryEntity.Status,
+                    DateApproved = e.TimeEntryEntity.DateApproved,
+                    ApprovedBy = e.TimeEntryEntity.ApprovedBy,
+                    AdminComments = e.TimeEntryEntity.AdminComments,
+                    FirstName = e.TimeEntryEntity.FirstName,
+                    LastName = e.TimeEntryEntity.LastName,
+                    CompanyName = e.TimeEntryEntity.CompanyName
                 })
                 .ToListAsync();
 

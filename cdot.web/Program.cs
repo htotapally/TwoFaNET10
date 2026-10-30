@@ -48,6 +48,11 @@ ConfigureDevelopmentTools(app);
 ConfigureSecurityAndRouting(app);
 ConfigureEndpointMappings(app);
 
+app.UseMiddleware<cdotweb.Infrastructure.Mcp.McpApiKeyMiddleware>();
+
+app.MapMcpDynamicRoutes();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+
 app.Run();
 
 // ==========================================================
@@ -205,6 +210,8 @@ void ConfigureBlazorAndControllers(WebApplicationBuilder b)
     b.Services.AddEndpointsApiExplorer();
     b.Services.AddSwaggerGen();
     // b.Services.AddControllers();
+
+    b.Services.AddSingleton<cdotweb.Infrastructure.Mcp.McpRegistry>();
 }
 
 void ConfigureAuthorizationPolicies(WebApplicationBuilder b)
@@ -275,6 +282,8 @@ void ConfigureEndpointMappings(WebApplication appInstance)
     appInstance.MapTimeEntryEndpoints();
     appInstance.MapCompanyRoutes();
     appInstance.MapReportsExportRoute();
+    appInstance.MapMcpRoutes();
+    // appInstance.MapMcpDynamicRoutes();
 }
 
 void ConfigureCorsPolicies(WebApplicationBuilder b)

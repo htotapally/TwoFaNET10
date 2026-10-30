@@ -14,17 +14,15 @@ namespace fdotwebapp.Pages.Timesheet
 
         [Parameter] public DateTime TargetDate { get; set; }
         [Parameter] public List<Project>? ProjectsList { get; set; }
-        [Parameter] public EventCallback<CdotOrData.Entities.TimeEntry> OnEntryUpdated { get; set; }
+        [Parameter] public EventCallback<TimeEntry> OnEntryUpdated { get; set; }
 
         protected List<TimeEntry>? DayEntries { get; set; }
 
-        // 🎯 THE FIX: Tracking parameter state handles to block redundant layout wipes
         private DateTime _lastProcessedDate;
         private bool _isLoaded = false;
 
         protected override async Task OnParametersSetAsync()
         {
-            // 🚀 ONLY FETCH IF THE DATE ACTUALLY CHANGES: Bypasses focus refresh redraw loops
             if (!_isLoaded || TargetDate != _lastProcessedDate)
             {
                 _lastProcessedDate = TargetDate;
@@ -53,7 +51,7 @@ namespace fdotwebapp.Pages.Timesheet
             }
         }
 
-        protected async Task OnCommentsChanged(CdotOrData.Entities.TimeEntry entry, string? newValue)
+        protected async Task OnCommentsChanged(TimeEntry entry, string? newValue)
         {
             entry.AdminComments = newValue;
 

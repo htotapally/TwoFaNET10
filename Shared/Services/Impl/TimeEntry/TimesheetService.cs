@@ -19,14 +19,22 @@ namespace Shared.Services.Impl.TimeEntry
 
         public async Task<List<TimeEntryDto>> GetUserRecordsAsync(string userId, DateTime start, DateTime end)
         {
-            List<CdotOrData.Entities.TimeEntry> rawEntries = await EntityFrameworkQueryableExtensions
-                    .ToListAsync<CdotOrData.Entities.TimeEntry>(
-                        _dbContext.TimeEntries
-                            .Where(e => e.UserId == userId &&
-                                        e.EntryDate.Date >= start.Date &&
-                                        e.EntryDate.Date < end.Date)
-                            .OrderBy(e => e.EntryDate)
-                    );
+            List<TimeEntryCompositeDto> rawEntries = await (
+                from te in _dbContext.TimeEntries
+                join cu in _dbContext.CdotUsers on te.UserId equals cu.Id
+                join co in _dbContext.Companies on cu.CompanyId equals co.CompanyId
+                where te.UserId == userId &&
+                      te.EntryDate.Date >= start.Date &&
+                      te.EntryDate.Date < end.Date
+                orderby te.EntryDate
+                select new TimeEntryCompositeDto
+                {
+                    TimeEntryEntity = te,
+                    UserEntity = cu,
+                    CompanyEntity = co
+                }
+            ).ToListAsync();
+
 
             return rawEntries.Select(e => new TimeEntryDto
             {

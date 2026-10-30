@@ -1,5 +1,7 @@
 ﻿using System.Net.Http.Json;
 
+using Shared.McpInfrastructure.Mcp;
+
 namespace Shared.Services.Api
 {
     public class CompanyService : ICompanyService
@@ -12,6 +14,7 @@ namespace Shared.Services.Api
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         }
 
+        [McpTool("get_all_companies", "Retrieves a complete list of all registered corporate accounts.")]
         public async Task<List<CompanyDto>> GetAllCompaniesAsync()
         {
             try

@@ -5,6 +5,8 @@ using Infrastructure.Data; // Replace with your actual DbContext namespace
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using Shared.Models;
+
 namespace cdotweb.Endpoints;
 
 // This can go inside your existing minimal API mapping class module
@@ -23,14 +25,26 @@ public static class ReportsApiExtensions
             [FromQuery] string? userId,
             [FromServices] ImirsDbContext db) =>
         {
-            // 1. Replicate your exact repository data query matching your page filters
-            var query = db.TimeEntries.AsNoTracking().AsQueryable();
+            IQueryable<TimeEntryCompositeDto> query = (
+                from te in db.TimeEntries.AsNoTracking()
+                join cu in db.CdotUsers.AsNoTracking() on te.UserId equals cu.Id
+                join co in db.Companies.AsNoTracking() on cu.CompanyId equals co.CompanyId
+                select new TimeEntryCompositeDto
+                {
+                    TimeEntryEntity = te,
+                    UserEntity = cu,
+                    CompanyEntity = co
+                }
+            ).AsQueryable();
+
 
             if (DateTime.TryParse(startDate, out var sDate))
-                query = query.Where(e => e.EntryDate >= sDate);
+                query = query.Where(q => q.TimeEntryEntity.EntryDate >= sDate);
 
             if (DateTime.TryParse(endDate, out var eDate))
-                query = query.Where(e => e.EntryDate <= eDate);
+                query = query.Where(q => q.TimeEntryEntity.EntryDate <= eDate);
+
+
 
             /*
             if (!string.IsNullOrEmpty(companyId) && companyId != "0")
@@ -54,19 +68,19 @@ public static class ReportsApiExtensions
 
             // 2. Fetch data list out of the database mapping layers
             var records = await query
-                .OrderByDescending(e => e.EntryDate)
+                .OrderByDescending(e => e.TimeEntryEntity.EntryDate)
                 .Select(e => new
                 {
-                    Date = e.EntryDate.ToString("yyyy-MM-dd"),
-                    EmployeeName = e.FirstName + " " + e.LastName,
-                    Project = e.ProjectId,
-                    Section = e.Section ?? "—",
-                    Task = e.Task ?? "—",
-                    Subtask = e.Subtask ?? "—",
-                    Hours = (double)e.HoursWorked,
-                    Description = e.Comments ?? "—",
-                    AdminComments = e.AdminComments ?? "—",
-                    Status = e.Status ?? "Draft"
+                    Date = e.TimeEntryEntity.EntryDate.ToString("yyyy-MM-dd"),
+                    EmployeeName = e.TimeEntryEntity.FirstName + " " + e.TimeEntryEntity.LastName,
+                    Project = e.TimeEntryEntity.ProjectId,
+                    Section = e.TimeEntryEntity.Section ?? "—",
+                    Task = e.TimeEntryEntity.Task ?? "—",
+                    Subtask = e.TimeEntryEntity.Subtask ?? "—",
+                    Hours = (double)e.TimeEntryEntity.HoursWorked,
+                    Description = e.TimeEntryEntity.Comments ?? "—",
+                    AdminComments = e.TimeEntryEntity.AdminComments ?? "—",
+                    Status = e.TimeEntryEntity.Status ?? "Draft"
                 })
                 .ToListAsync();
 
