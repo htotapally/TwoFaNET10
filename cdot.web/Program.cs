@@ -1,5 +1,3 @@
-using cdotapp.Features.Accounts.Queries;
-
 using cdotweb.Common.Security;
 using cdotweb.Components.Pages;
 using cdotweb.Endpoints;
@@ -89,6 +87,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
+    /*
     b.Services.AddMediatR(cfg =>
     {
         cfg.RegisterServicesFromAssemblies(
@@ -97,6 +96,7 @@ void ConfigureDatabaseAndIdentity(WebApplicationBuilder b)
         );
         // cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
     });
+    */
 
     b.Services.Configure<Shared.Models.ApplicationUiSettings>(
         b.Configuration.GetSection("ApplicationUiSettings")
