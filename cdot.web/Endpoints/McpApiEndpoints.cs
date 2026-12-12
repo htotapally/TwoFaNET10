@@ -1,18 +1,10 @@
-﻿using System.Text.Json;
-using System.Text.Json.Nodes;
-
-using cdotweb.Models.Mcp;
-
-using Infrastructure.Data;
-
-using Microsoft.EntityFrameworkCore;
-
-namespace cdotweb.Endpoints
+﻿namespace cdotweb.Endpoints
 {
     public static class McpApiEndpoints
     {
         public static void MapMcpRoutes(this IEndpointRouteBuilder app)
         {
+            /*
             // 🎯 FIX: Declare the explicit absolute route string directly on the root builder app
             app.MapGet("/mcp/v1/tools", () =>
             {
@@ -38,7 +30,9 @@ namespace cdotweb.Endpoints
 
                 return Results.Ok(new { tools = tools }); // Ensures exact matching root JSON layout
             });
+            */
 
+            /*
             // 🎯 FIX: Map the tool call absolute path directly
             app.MapPost("/mcp/v1/tools/call", async (McpCallRequest request, ImirsDbContext db) =>
             {
@@ -68,7 +62,8 @@ namespace cdotweb.Endpoints
                 {
                     return Results.Json(new McpCallResponse(new() { new McpContentItem("text", $"Internal MCP Server Error: {ex.Message}") }, IsError: true), statusCode: 500);
                 }
-            });
+            }).DisableAntiforgery();
+            */
         }
     }
 }

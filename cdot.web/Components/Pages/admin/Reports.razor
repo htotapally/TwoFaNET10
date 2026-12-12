@@ -1,6 +1,5 @@
 ﻿@page "/admin/reports"
 @namespace cdotweb.Components.Pages.admin
-@rendermode @(Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer)
 @using Shared.Models
 
 <PageTitle>CDOT - Time Entry Reports</PageTitle>
@@ -8,28 +7,32 @@
 <div class="container-fluid px-4 py-3">
 
     <!-- THE DROPDOWN FILTER FORM -->
-    <div class="card border shadow-sm p-3 mb-3 bg-light">
+    <!-- THE DROPDOWN FILTER FORM (Stateless GET Implementation) -->
+    <form method="get" action="/admin/reports" class="card border shadow-sm p-3 mb-3 bg-light">
+        <!-- Preserve the active tab state when applying filters -->
+        <input type="hidden" name="ActiveTab" value="@ActiveTab" />
+
         <div class="row g-2 align-items-end">
-        
+    
             <div class="col-md-2" style="width: 13%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Start Date</label>
-                <input type="date" class="form-control form-control-sm bg-white" @bind="StartDate" />
+                <input type="date" name="StartDate" class="form-control form-control-sm bg-white" value="@StartDate?.ToString("yyyy-MM-dd")" />
             </div>
-        
+    
             <div class="col-md-2" style="width: 13%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">End Date</label>
-                <input type="date" class="form-control form-control-sm bg-white" @bind="EndDate" />
+                <input type="date" name="EndDate" class="form-control form-control-sm bg-white" value="@EndDate?.ToString("yyyy-MM-dd")" />
             </div>
 
             <div class="col-md-2" style="width: 15%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Company Filter</label>
-                <select value="@SelectedCompanyId" @onchange="OnCompanyChanged" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
-                    <option value="0">-- All Companies --</option>
+                <select name="CompanyId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;" onchange="this.form.submit()">
+                    <option value="">-- All Companies --</option>
                     @if (CompaniesList != null)
                     {
                         @foreach (var c in CompaniesList)
                         {
-                            <option value="@c.CompanyId">
+                            <option value="@c.CompanyId" selected="@(CompanyId == c.CompanyId.ToString())">
                                 (@c.CompanyId) @c.CompanyName
                             </option>
                         }
@@ -39,13 +42,13 @@
 
             <div class="col-md-2" style="width: 18%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Project Filter</label>
-                <select @bind="ProjectId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <select name="ProjectId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
                     <option value="">-- All Projects --</option>
                     @if (ProjectsList != null)
                     {
                         @foreach (var p in ProjectsList)
                         {
-                            <option value="@p.ProjectId.ToString()">
+                            <option value="@p.ProjectId.ToString()" selected="@(ProjectId == p.ProjectId.ToString())">
                                 (@p.ProjectId) @p.ProjectName
                             </option>
                         }
@@ -55,13 +58,13 @@
 
             <div class="col-md-1" style="width: 12%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Section</label>
-                <select @bind="Section" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <select name="Section" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
                     <option value="">-- All --</option>
                     @if (SectionsList != null)
                     {
                         @foreach (var s in SectionsList)
                         {
-                            <option value="@s.Section">
+                            <option value="@s.Section" selected="@(Section == s.Section)">
                                 (@s.Section) @s.Section
                             </option>
                         }
@@ -71,13 +74,13 @@
 
             <div class="col-md-1" style="width: 12%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Task</label>
-                <select @bind="Task" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <select name="Task" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
                     <option value="">-- All --</option>
                     @if (TasksList != null)
                     {
                         @foreach (var t in TasksList)
                         {
-                            <option value="@t.TaskName">
+                            <option value="@t.TaskName" selected="@(Task == t.TaskName)">
                                 (@t.TaskName) @t.TaskName
                             </option>
                         }
@@ -87,43 +90,48 @@
 
             <div class="col-md-1" style="width: 12%;">
                 <label class="form-label small fw-bold text-dark text-uppercase mb-0">Employee</label>
-                <select @bind="UserId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
+                <select name="UserId" class="form-select form-select-sm bg-white" style="font-size: 0.775rem;">
                     <option value="">-- All Employees --</option>
                     @if (EmployeesList != null)
                     {
                         @foreach (var emp in EmployeesList)
                         {
-                            <option value="@emp.UserId">@emp.FullName</option>
+                            <option value="@emp.UserId" selected="@(UserId == emp.UserId)">@emp.FullName</option>
                         }
                     }
                 </select>
             </div>
 
             <div class="col-md-1" style="width: 7%;">
-                <button type="button" @onclick="RunReport" class="btn btn-primary btn-sm w-100 fw-bold text-uppercase">🔍 Run</button>
+                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold text-uppercase">🔍 Run</button>
             </div>
 
         </div>
-    </div>
+    </form>
 
-    <!-- TAB NAVIGATION BAR -->
+
+    <!-- TAB NAVIGATION BAR (Stateless HTTP Implementation) -->
     <ul class="nav nav-tabs mb-3 font-monospace small fw-bold" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link @(ActiveTab == "table" ? "active text-primary" : "text-secondary")" type="button" @onclick='() => SetActiveTab("table")'>
+            <a class="nav-link @(ActiveTab == "table" ? "active text-primary" : "text-secondary")" 
+               href="@Nav.GetUriWithQueryParameter("tab", "table")">
                 📋 Data Table View
-            </button>
+            </a>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link @(ActiveTab == "charts" ? "active text-primary" : "text-secondary")" type="button" @onclick='() => SetActiveTab("charts")'>
+            <a class="nav-link @(ActiveTab == "charts" ? "active text-primary" : "text-secondary")" 
+               href="@Nav.GetUriWithQueryParameter("tab", "charts")">
                 📈 Analytical Charts
-            </button>
+            </a>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link @(ActiveTab == "download" ? "active text-primary" : "text-secondary")" type="button" @onclick='() => SetActiveTab("download")'>
+            <a class="nav-link @(ActiveTab == "download" ? "active text-primary" : "text-secondary")" 
+               href="@Nav.GetUriWithQueryParameter("tab", "download")">
                 💾 Download Data
-            </button>
+            </a>
         </li>
     </ul>
+
 
     <!-- DYNAMIC TAB WORKSPACE CONTENT -->
     @if (ActiveTab == "table")

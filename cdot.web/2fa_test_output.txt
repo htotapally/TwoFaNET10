@@ -1,0 +1,8 @@
+=========================================
+2FA LOGGING PARAMS FOR TESTING PURPOSES
+Generated At: 11/7/2026 8:32:08 AM
+=========================================
+User Email: htotapally@yahoo.com
+Secret Key: HLOQVOD636UJRJBU7OOESS3AGL47DHFJ
+Full OTP URI: otpauth://totp/TwoFactorAuthNet10:htotapally@yahoo.com?secret=HLOQVOD636UJRJBU7OOESS3AGL47DHFJ&issuer=TwoFactorAuthNet10&digits=6
+=========================================

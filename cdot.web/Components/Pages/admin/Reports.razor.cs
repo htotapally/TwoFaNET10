@@ -28,6 +28,8 @@ namespace cdotweb.Components.Pages.admin
         [Parameter][SupplyParameterFromQuery] public string? Subtask { get; set; }
         [Parameter][SupplyParameterFromQuery] public string? UserId { get; set; }
 
+        [Parameter][SupplyParameterFromQuery(Name = "tab")] public string ActiveTab { get; set; } = "table";
+
         protected List<TimeEntryDto>? entries { get; set; }
         protected List<CompanyDto> CompaniesList { get; set; } = new();
         protected List<Project> ProjectsList { get; set; } = new();
@@ -36,40 +38,7 @@ namespace cdotweb.Components.Pages.admin
         protected int SelectedCompanyId { get; set; } = 0;
         protected List<EmployeeLookup> EmployeesList { get; set; } = new();
         protected bool IsLoading { get; set; } = false;
-        protected string ActiveTab { get; set; } = "table";
 
-        protected override async Task OnParametersSetAsync()
-        {
-            try
-            {
-                CompaniesList = await CompanyService.GetAllCompaniesAsync();
-                ProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
-
-                var rawSections = await DbContext.Sections.AsNoTracking().Where(s => s.Section != null && s.Section != "").Select(s => s.Section).Distinct().OrderBy(s => s).ToListAsync();
-                SectionsList = rawSections.Select(s => new Sections { Section = s }).ToList();
-
-                var rawTasks = await DbContext.TaskItems.AsNoTracking().Where(t => t.TaskName != null && t.TaskName != "").Select(t => t.TaskName).Distinct().OrderBy(t => t).ToListAsync();
-                TasksList = rawTasks.Select(t => new TaskItem { TaskName = t }).ToList();
-
-                string startStr = StartDate?.ToString("yyyy-MM-dd") ?? "";
-                string endStr = EndDate?.ToString("yyyy-MM-dd") ?? "";
-
-                string requestUrl = $"/api/admin/reports?startDate={Uri.EscapeDataString(startStr)}" +
-                                    $"&endDate={Uri.EscapeDataString(endStr)}" +
-                                    $"&companyId={Uri.EscapeDataString(CompanyId ?? "")}" +
-                                    $"&projectId={Uri.EscapeDataString(ProjectId ?? "")}" +
-                                    $"&section={Uri.EscapeDataString(Section ?? "")}" +
-                                    $"&task={Uri.EscapeDataString(Task ?? "")}" +
-                                    $"&subtask={Uri.EscapeDataString(Subtask ?? "")}" +
-                                    $"&userId={Uri.EscapeDataString(UserId ?? "")}";
-
-                entries = await Http.GetFromJsonAsync<List<TimeEntryDto>>(requestUrl);
-            }
-            catch (Exception)
-            {
-                entries = new List<TimeEntryDto>();
-            }
-        }
 
         protected async Task OnCompanyChanged(ChangeEventArgs e)
         {
@@ -168,5 +137,65 @@ namespace cdotweb.Components.Pages.admin
                    $"&subtask={Uri.EscapeDataString(Subtask ?? "")}" +
                    $"&userId={Uri.EscapeDataString(UserId ?? "")}";
         }
+
+        protected override async Task OnParametersSetAsync()
+        {
+            try
+            {
+                CompaniesList = await CompanyService.GetAllCompaniesAsync();
+                ProjectsList = await DbContext.Projects.AsNoTracking().OrderBy(p => p.ProjectName).ToListAsync();
+
+                var rawSections = await DbContext.Sections.AsNoTracking().Where(s => s.Section != null && s.Section != "").Select(s => s.Section).Distinct().OrderBy(s => s).ToListAsync();
+                SectionsList = rawSections.Select(s => new Sections { Section = s }).ToList();
+
+                var rawTasks = await DbContext.TaskItems.AsNoTracking().Where(t => t.TaskName != null && t.TaskName != "").Select(t => t.TaskName).Distinct().OrderBy(t => t).ToListAsync();
+                TasksList = rawTasks.Select(t => new TaskItem { TaskName = t }).ToList();
+
+                // ==========================================
+                // 🌟 ADD THIS BLOCK: Stateless Employee Lookup
+                // ==========================================
+                if (!string.IsNullOrEmpty(CompanyId) && int.TryParse(CompanyId, out int parsedCompanyId))
+                {
+                    SelectedCompanyId = parsedCompanyId;
+                    var companyUsers = await CompanyService.GetUsersByCompanyIdAsync(parsedCompanyId);
+                    if (companyUsers != null)
+                    {
+                        EmployeesList = companyUsers
+                            .Select(u => new EmployeeLookup
+                            {
+                                UserId = u.Id,
+                                FullName = $"{u.LastName}, {u.FirstName}"
+                            })
+                            .OrderBy(emp => emp.FullName)
+                            .ToList();
+                    }
+                }
+                else
+                {
+                    EmployeesList.Clear();
+                    SelectedCompanyId = 0;
+                }
+                // ==========================================
+
+                string startStr = StartDate?.ToString("yyyy-MM-dd") ?? "";
+                string endStr = EndDate?.ToString("yyyy-MM-dd") ?? "";
+
+                string requestUrl = $"/api/admin/reports?startDate={Uri.EscapeDataString(startStr)}" +
+                                    $"&endDate={Uri.EscapeDataString(endStr)}" +
+                                    $"&companyId={Uri.EscapeDataString(CompanyId ?? "")}" +
+                                    $"&projectId={Uri.EscapeDataString(ProjectId ?? "")}" +
+                                    $"&section={Uri.EscapeDataString(Section ?? "")}" +
+                                    $"&task={Uri.EscapeDataString(Task ?? "")}" +
+                                    $"&subtask={Uri.EscapeDataString(Subtask ?? "")}" +
+                                    $"&userId={Uri.EscapeDataString(UserId ?? "")}";
+
+                entries = await Http.GetFromJsonAsync<List<TimeEntryDto>>(requestUrl);
+            }
+            catch (Exception)
+            {
+                entries = new List<TimeEntryDto>();
+            }
+        }
+
     }
 }

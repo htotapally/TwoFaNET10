@@ -180,10 +180,13 @@ void ConfigureStateAndHttpInfrastructure(WebApplicationBuilder b)
             // Extract the standard .AspNetCore.Identity.Application cookie
             foreach (var cookie in context.Request.Cookies)
             {
-                handler.CookieContainer.Add(
-                    new Uri("https://localhost:7272/"),
-                    new System.Net.Cookie(cookie.Key, cookie.Value)
-                );
+                if (cookie.Key.StartsWith(".AspNetCore.", StringComparison.OrdinalIgnoreCase))
+                {
+                    handler.CookieContainer.Add(
+                        new Uri("https://localhost:7272/"),
+                        new System.Net.Cookie(cookie.Key, Uri.EscapeDataString(cookie.Value))
+                    );
+                }
             }
         }
 
@@ -302,4 +305,3 @@ void ConfigureCorsPolicies(WebApplicationBuilder b)
         });
     });
 }
-
